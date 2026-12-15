@@ -1,2 +1,3 @@
-# sari-sari-store-manager
+# Sari-Sari Store Manager
 
+currently on the making.
