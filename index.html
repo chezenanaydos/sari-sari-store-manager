@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="Zen Store - POS, inventory, products, and finance manager for sari-sari stores. Draft layout.">
+    <title>Zen Store</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <aside class="sidebar">
+            <a class="brand" href="#/home" aria-label="Zen Store home">
+                <span class="brand-mark" aria-hidden="true">Z</span>
+                <span class="brand-text">
+                    <span class="brand-name">Zen Store</span>
+                    <span class="brand-tag">Store manager</span>
+                </span>
+            </a>
+
+            <nav class="nav" aria-label="Main navigation">
+                <a class="nav-link" href="#/home" data-route="home">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+                    <span>Home</span>
+                </a>
+                <a class="nav-link" href="#/pos" data-route="pos">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/><path d="M3 3h2.2l2.1 11.2a1 1 0 0 0 1 .8h9.4a1 1 0 0 0 1-.8L20 7H6"/></svg>
+                    <span>POS</span>
+                </a>
+                <a class="nav-link" href="#/inventory" data-route="inventory">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5z"/><path d="M3 8.5v7L12 20l9-4.5v-7"/><path d="M12 13v7"/></svg>
+                    <span>Inventory</span>
+                </a>
+                <a class="nav-link" href="#/products" data-route="products">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5 12.5 20a1.5 1.5 0 0 1-2.1 0L4 13.6V4h9.6l6.4 6.4a1.5 1.5 0 0 1 0 2.1Z"/><circle cx="9" cy="9" r="1.2"/></svg>
+                    <span>Products</span>
+                </a>
+                <a class="nav-link" href="#/finance" data-route="finance">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 17v-5"/><path d="M12 17V7"/><path d="M17 17v-8"/><path d="M21 17V4"/></svg>
+                    <span>Finance</span>
+                </a>
+                <a class="nav-link" href="#/history" data-route="history">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <span>History</span>
+                </a>
+                <a class="nav-link" href="#/account" data-route="account">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                    <span>Account</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-foot">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Draft layout &middot; v0.1</span>
+            </div>
+        </aside>
+
+        <div class="main">
+            <main id="view" class="view" tabindex="-1"></main>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="product-dialog" class="dialog" aria-labelledby="product-dialog-title">
+        <form id="product-form" method="dialog">
+            <div class="dialog-head">
+                <div>
+                    <h2 id="product-dialog-title">Add a product</h2>
+                    <p class="muted">New items will show up in POS, Inventory, and Products.</p>
+                </div>
+                <button type="button" class="btn btn-icon btn-ghost" data-action="close-product-dialog" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="form-grid">
+                <label class="field field-wide">
+                    <span>Product name</span>
+                    <input type="text" name="name" placeholder="e.g. Lucky Me Pancit Canton 60g" required>
+                </label>
+                <label class="field">
+                    <span>Category</span>
+                    <select name="category" id="product-category-select" required></select>
+                </label>
+                <label class="field">
+                    <span>Unit</span>
+                    <select name="unit">
+                        <option value="piece">Piece</option>
+                        <option value="pack">Pack</option>
+                        <option value="sachet">Sachet</option>
+                        <option value="bottle">Bottle</option>
+                        <option value="can">Can</option>
+                        <option value="bar">Bar</option>
+                        <option value="kilo">Kilo</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Cost price (&#8369;)</span>
+                    <input type="number" name="cost" min="0" step="0.01" placeholder="0.00" required>
+                </label>
+                <label class="field">
+                    <span>Selling price (&#8369;)</span>
+                    <input type="number" name="price" min="0" step="0.01" placeholder="0.00" required>
+                </label>
+                <label class="field">
+                    <span>Customer demand</span>
+                    <select name="demand">
+                        <option value="regular">Regular seller</option>
+                        <option value="favorite">Customer favorite</option>
+                        <option value="top">Top seller</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Barcode <em class="muted">(optional)</em></span>
+                    <input type="text" name="barcode" placeholder="Scan or type the barcode">
+                </label>
+            </div>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-ghost" data-action="close-product-dialog">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save product</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="script.js"></script>
+</body>
+</html>

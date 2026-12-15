@@ -1,0 +1,10 @@
+{
+  "name": "zen-store",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zen Store - POS, inventory, products, and finance manager for sari-sari stores. Draft layout.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
