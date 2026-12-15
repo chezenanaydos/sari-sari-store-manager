@@ -4,17 +4,18 @@
    ========================================================================== */
 
 :root {
-    --bg: #0b0f14;
-    --sidebar-bg: #0e1319;
-    --surface: #131a22;
-    --surface-2: #19212b;
-    --surface-3: #1f2935;
-    --border: #263241;
-    --border-soft: #1d2733;
-    --border-strong: #344456;
-    --text: #e8eef5;
-    --text-soft: #c3ced9;
-    --muted: #8a99ab;
+    /* Neutral charcoal surfaces modelled on Antigravity's Default Dark (Onyx) palette */
+    --bg: #070708;
+    --sidebar-bg: #111114;
+    --surface: #131317;
+    --surface-2: #1c1c21;
+    --surface-3: #26262c;
+    --border: #26262b;
+    --border-soft: #1d1d22;
+    --border-strong: #383840;
+    --text: #ffffff;
+    --text-soft: #bcbdc6;
+    --muted: #87888f;
     --accent: #3ddc97;
     --accent-strong: #2bc47f;
     --accent-soft: rgba(61, 220, 151, 0.12);
@@ -113,15 +114,18 @@ a {
 .brand-mark {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--accent);
-    color: #06251b;
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    color: #ffffff;
     flex-shrink: 0;
+}
+
+.brand-mark svg {
+    display: block;
+    width: 30px;
+    height: 30px;
+    fill: currentColor;
 }
 
 .brand-text {
@@ -203,11 +207,43 @@ a {
     flex-direction: column;
 }
 
+.nav-toggle {
+    position: fixed;
+    top: 50%;
+    left: 240px;
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px var(--sidebar-bg), 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: left 0.18s ease, width 0.18s ease, height 0.18s ease, border-radius 0.18s ease, transform 0.18s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-toggle:hover {
+    background: var(--surface-2);
+    border-color: var(--accent-border);
+    color: var(--accent);
+}
+
+.nav-toggle svg {
+    display: block;
+    width: 15px;
+    height: 15px;
+}
+
 .view {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding: 24px 28px 48px;
+    padding: 60px 28px 48px;
     outline: none;
     width: 100%;
     max-width: 1500px;
@@ -721,54 +757,6 @@ table.data .num {
 
 /* ---------- Home ---------- */
 
-.quick-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 10px;
-    margin-top: 12px;
-}
-
-.quick-action {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 11px 13px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 13.5px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    text-align: left;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.quick-action:hover {
-    background: var(--surface-3);
-    border-color: var(--accent-border);
-}
-
-.quick-icon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: 15px;
-    font-weight: 700;
-    flex-shrink: 0;
-}
-
-.quick-arrow {
-    margin-left: auto;
-    color: var(--muted);
-    font-weight: 400;
-}
-
 .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1237,22 +1225,20 @@ table.data .num {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding-bottom: 72px;
 }
 
 .floating-switch {
-    position: fixed;
-    left: calc(50% + 120px);
-    bottom: 20px;
-    transform: translateX(-50%);
+    position: sticky;
+    top: 14px;
     z-index: 30;
+    align-self: center;
     display: inline-flex;
     gap: 3px;
     padding: 5px;
     border-radius: 999px;
     border: 1px solid var(--border-strong);
-    background: rgba(19, 26, 34, 0.94);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+    background: rgba(19, 19, 23, 0.96);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(8px);
 }
 
@@ -1478,7 +1464,7 @@ table.data .num {
 }
 
 .dialog::backdrop {
-    background: rgba(5, 8, 12, 0.72);
+    background: rgba(0, 0, 0, 0.64);
     backdrop-filter: blur(2px);
 }
 
@@ -1571,7 +1557,7 @@ table.data .num {
     padding: 11px 16px;
     border-radius: 10px;
     border: 1px solid var(--border-strong);
-    background: #1c2530;
+    background: #1f1f24;
     color: var(--text);
     font-size: 13.5px;
     text-align: center;
@@ -1585,6 +1571,80 @@ table.data .num {
 .toast.show {
     opacity: 1;
     transform: translate(-50%, 0);
+}
+
+/* ---------- Navigation modes (desktop) ---------- */
+
+@media (min-width: 861px) {
+    .app.nav-icons {
+        grid-template-columns: 76px minmax(0, 1fr);
+    }
+
+    .app.nav-icons .sidebar {
+        align-items: center;
+        padding: 22px 12px 18px;
+    }
+
+    .app.nav-icons .brand {
+        justify-content: center;
+        padding: 2px 0;
+    }
+
+    .app.nav-icons .brand-text {
+        display: none;
+    }
+
+    .app.nav-icons .nav {
+        width: 100%;
+        align-items: center;
+    }
+
+    .app.nav-icons .nav-link {
+        justify-content: center;
+        width: calc(100% - 4px);
+        padding: 11px 0;
+    }
+
+    .app.nav-icons .nav-link span {
+        display: none;
+    }
+
+    .app.nav-icons .sidebar-foot {
+        align-self: stretch;
+        justify-content: center;
+        padding: 12px 0 0;
+    }
+
+    .app.nav-icons .sidebar-foot span:not(.status-dot) {
+        display: none;
+    }
+
+    .app.nav-icons .nav-toggle {
+        left: 76px;
+    }
+
+    .app.nav-hidden {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .app.nav-hidden .sidebar {
+        display: none;
+    }
+
+    /* With the sidebar hidden, the knob becomes a pull-tab on the page edge */
+    .app.nav-hidden .nav-toggle {
+        left: 0;
+        transform: translate(0, -50%);
+        width: 24px;
+        height: 46px;
+        border-radius: 0 10px 10px 0;
+        border-left: 0;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .app.nav-hidden .nav-toggle svg {
+        margin-left: 2px;
+    }
 }
 
 /* ---------- Responsive ---------- */
@@ -1656,12 +1716,12 @@ table.data .num {
         display: none;
     }
 
-    .view {
-        padding: 18px 18px 40px;
+    .nav-toggle {
+        display: none;
     }
 
-    .floating-switch {
-        left: 50%;
+    .view {
+        padding: 18px 18px 40px;
     }
 
     .qr-account {
@@ -1676,9 +1736,13 @@ table.data .num {
     }
 
     .brand-mark {
-        width: 32px;
-        height: 32px;
-        font-size: 17px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .brand-mark svg {
+        width: 26px;
+        height: 26px;
     }
 
     .floating-switch .period-btn {

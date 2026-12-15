@@ -81,6 +81,8 @@
     // ----------------------------------------------------------------------
 
     const view = document.getElementById('view');
+    const appEl = document.querySelector('.app');
+    const navToggleEl = document.getElementById('nav-toggle');
     const toastEl = document.getElementById('toast');
     const dialogEl = document.getElementById('product-dialog');
     const productForm = document.getElementById('product-form');
@@ -243,12 +245,45 @@
 
     const state = {
         route: 'home',
+        navMode: 'full',
         pos: { query: '', cart: [], payment: 'Cash', tendered: '' },
         inventory: { query: '', status: 'all' },
         products: { query: '', category: 'All' },
         finance: { view: 'data' },
         account: { gcashQr: loadGcashQr() }
     };
+
+    // ----------------------------------------------------------------------
+    // Navigation modes: full -> icons only -> hidden -> full
+    // ----------------------------------------------------------------------
+
+    const NAV_TOGGLE_META = {
+        full: {
+            label: 'Show navigation as icons only',
+            icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="m16 10-2 2 2 2"/></svg>'
+        },
+        icons: {
+            label: 'Hide navigation',
+            icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.3-2.3 3.5"/><path d="M6.3 6.8C4.5 8.1 3.3 9.9 2.5 12c1 2.5 4.5 7 9.5 7 1.4 0 2.7-.3 3.8-.9"/></svg>'
+        },
+        hidden: {
+            label: 'Show full navigation',
+            icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>'
+        }
+    };
+
+    function applyNavMode() {
+        if (appEl) {
+            appEl.classList.toggle('nav-icons', state.navMode === 'icons');
+            appEl.classList.toggle('nav-hidden', state.navMode === 'hidden');
+        }
+        if (!navToggleEl) return;
+
+        const meta = NAV_TOGGLE_META[state.navMode] || NAV_TOGGLE_META.full;
+        navToggleEl.innerHTML = meta.icon;
+        navToggleEl.setAttribute('aria-label', meta.label);
+        navToggleEl.title = meta.label;
+    }
 
     // ----------------------------------------------------------------------
     // Pages
@@ -305,37 +340,6 @@
                 ${statCard('Gross profit', peso(summary.sales - summary.cogs), 'Sales minus cost of items sold')}
                 ${statCard('Low stock', String(lowCount), `${outCount} ${outCount === 1 ? 'item' : 'items'} out of stock`, lowCount > 0 ? 'is-warn' : '')}
                 ${statCard('Utang to collect', peso(summary.utangTotal), `${utangCustomers.length} customers with a balance`)}
-            </section>
-
-            <section class="card" aria-label="Quick actions">
-                <div class="card-head">
-                    <div>
-                        <h2 class="card-title">Quick actions</h2>
-                        <p class="card-sub">The things you reach for most during store hours.</p>
-                    </div>
-                </div>
-                <div class="quick-list">
-                    <a class="quick-action" href="#/pos">
-                        <span class="quick-icon" aria-hidden="true">${PESO}</span>
-                        <span>New sale</span>
-                        <span class="quick-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                    <a class="quick-action" href="#/inventory">
-                        <span class="quick-icon" aria-hidden="true">+</span>
-                        <span>Stock in</span>
-                        <span class="quick-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                    <button type="button" class="quick-action" data-action="open-product-dialog">
-                        <span class="quick-icon" aria-hidden="true">+</span>
-                        <span>Add product</span>
-                        <span class="quick-arrow" aria-hidden="true">&rarr;</span>
-                    </button>
-                    <a class="quick-action" href="#/finance">
-                        <span class="quick-icon" aria-hidden="true">&#8801;</span>
-                        <span>View finance</span>
-                        <span class="quick-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                </div>
             </section>
 
             <div class="grid-2 asymmetric">
@@ -1002,6 +1006,10 @@
 
         return `
             <div class="finance-page">
+                <div class="floating-switch" role="group" aria-label="Finance view">
+                    ${viewTabs}
+                </div>
+
                 <div class="toolbar">
                     <div class="period-switch" role="group" aria-label="Report period">
                         <button type="button" class="period-btn active" aria-pressed="true">Today</button>
@@ -1011,10 +1019,6 @@
                 </div>
 
                 ${content}
-
-                <div class="floating-switch" role="group" aria-label="Finance view">
-                    ${viewTabs}
-                </div>
             </div>`;
     }
 
@@ -1299,6 +1303,10 @@
                 state.pos.payment = target.dataset.method;
                 render();
                 break;
+            case 'cycle-nav':
+                state.navMode = state.navMode === 'full' ? 'icons' : state.navMode === 'icons' ? 'hidden' : 'full';
+                applyNavMode();
+                break;
             case 'set-finance-view':
                 state.finance.view = target.dataset.view;
                 render();
@@ -1394,5 +1402,6 @@
 
     state.route = routeFromHash();
     window.addEventListener('hashchange', handleRouteChange);
+    applyNavMode();
     render();
 })();
