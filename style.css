@@ -1763,6 +1763,75 @@ table.data .num {
     overflow-wrap: break-word;
 }
 
+/* ---------- Groceries ---------- */
+
+.fund-hero {
+    padding: 14px 0 16px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.fund-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.fund-amount {
+    margin-top: 4px;
+    color: var(--accent);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.fund-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.fund-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-soft);
+    font-size: 13px;
+}
+
+.fund-row .num-strong {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fund-row.is-total {
+    margin-top: 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+    color: var(--text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.fund-coverage {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+}
+
+.fund-note {
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1180px) {

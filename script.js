@@ -1116,14 +1116,187 @@
             </section>`;
     }
 
+    // How much to buy next: enough to reach twice the reorder level,
+    // and never less than one full reorder batch.
+    function suggestedRestockQty(product) {
+        return Math.max(product.reorder * 2 - product.stock, product.reorder);
+    }
+
     function renderGroceries() {
+        const summary = getTodaySummary();
+        const paidIn = (summary.byPayment.Cash || 0) + (summary.byPayment.GCash || 0);
+        const utangToday = summary.byPayment.Utang || 0;
+        const grossProfit = summary.sales - summary.cogs;
+        const groceryFund = paidIn - summary.expenseTotal;
+
+        const lowItems = products
+            .filter((product) => stockStatus(product) !== 'ok')
+            .sort((a, b) => a.stock - b.stock);
+
+        const restockLines = lowItems.map((product) => {
+            const qty = suggestedRestockQty(product);
+            return { product, qty, cost: product.cost * qty };
+        });
+        const restockTotal = restockLines.reduce((sum, line) => sum + line.cost, 0);
+        const coverage = restockTotal > 0
+            ? Math.max(0, Math.min((groceryFund / restockTotal) * 100, 100))
+            : 100;
+        const shortfall = Math.max(restockTotal - groceryFund, 0);
+
+        const lowRows = restockLines.map((line) => {
+            const { product, qty } = line;
+            const status = stockStatus(product);
+            return `
+                <tr>
+                    <td>
+                        <div class="product-cell">
+                            <img class="product-thumb" src="${product.image}" alt="" width="40" height="40" loading="lazy">
+                            <div>
+                                <div class="cell-main">${escapeHtml(product.name)}</div>
+                                <div class="cell-sub">${escapeHtml(product.category)} &middot; reorder at ${product.reorder}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="nowrap">
+                        <span class="num-strong ${status === 'out' ? 'text-out' : 'text-low'}">${product.stock}</span>
+                        <span class="muted">${unitLabel(product.unit, product.stock)} left</span>
+                    </td>
+                    <td class="nowrap">${qty} ${unitLabel(product.unit, qty)}</td>
+                    <td class="num">${peso(line.cost)}</td>
+                </tr>`;
+        }).join('');
+
+        const todayRuns = groceryHistory.filter((entry) => entry.when.startsWith('Today'));
+        const todayRunSpend = todayRuns.reduce((sum, entry) => sum + entry.cost, 0);
+        const runRows = todayRuns.map((entry) => `
+            <tr>
+                <td class="nowrap muted">${escapeHtml(entry.when)}</td>
+                <td><span class="cell-main">${escapeHtml(entry.item)}</span></td>
+                <td class="nowrap">${escapeHtml(entry.qty)}</td>
+                <td class="nowrap muted">${escapeHtml(entry.source)}</td>
+                <td class="num num-strong">${peso(entry.cost)}</td>
+            </tr>`).join('');
+
+        let coverageNote;
+        if (lowItems.length === 0) {
+            coverageNote = 'Nothing is low on stock, so no grocery run is needed yet.';
+        } else if (shortfall > 0) {
+            coverageNote = `Short ${peso(shortfall)} of the ${peso(restockTotal)} low-stock run.`
+                + (utangToday > 0
+                    ? ` The ${peso(utangToday)} of utang from today would cover part of it once collected.`
+                    : '');
+        } else {
+            coverageNote = `Enough to cover the full ${peso(restockTotal)} low-stock run.`;
+        }
+
         return `
-            <section class="card empty-page" aria-label="Groceries">
-                <div class="empty-page-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.2 10.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z"/><path d="M9 9V6.5a3 3 0 0 1 6 0V9"/></svg>
+            <section class="stats-grid" aria-label="Groceries summary">
+                ${statCard("Today's sales", peso(summary.sales), `${summary.count} sales so far today`)}
+                ${statCard('Money gained', peso(paidIn), 'Cash and GCash received, utang not counted')}
+                ${statCard('Profit', peso(grossProfit), 'Sales minus the cost of items sold')}
+                ${statCard('For groceries', peso(groceryFund), `Money gained minus ${peso(summary.expenseTotal)} expenses`, lowItems.length > 0 && shortfall > 0 ? 'is-warn' : '')}
+            </section>
+
+            <div class="grid-2 asymmetric">
+                <section class="card" aria-label="Low on stock">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">Low on stock</h2>
+                            <p class="card-sub">What to buy next and roughly what it will cost.</p>
+                        </div>
+                        <span class="badge ${lowItems.length > 0 ? 'badge-low' : 'badge-ok'}">${lowItems.length} to restock</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Left</th>
+                                    <th>Buy next</th>
+                                    <th class="num">Est. cost</th>
+                                </tr>
+                            </thead>
+                            <tbody>${lowRows || '<tr><td colspan="4"><div class="empty-state">Everything is above its reorder level. Nothing needs buying yet.</div></td></tr>'}</tbody>
+                            ${restockLines.length > 0 ? `
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3">Estimated low-stock run</td>
+                                    <td class="num">${peso(restockTotal)}</td>
+                                </tr>
+                            </tfoot>` : ''}
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card" aria-label="Money for groceries">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">Money for groceries</h2>
+                            <p class="card-sub">Cash left today to buy stock again.</p>
+                        </div>
+                    </div>
+
+                    <div class="fund-hero">
+                        <div class="fund-label">Available for the next grocery run</div>
+                        <div class="fund-amount">${peso(groceryFund)}</div>
+                    </div>
+
+                    <div class="fund-rows">
+                        <div class="fund-row">
+                            <span>Money gained today</span>
+                            <span class="num-strong">${peso(paidIn)}</span>
+                        </div>
+                        <div class="fund-row">
+                            <span>Store expenses</span>
+                            <span class="num-strong">&minus;${peso(summary.expenseTotal)}</span>
+                        </div>
+                        <div class="fund-row is-total">
+                            <span>For groceries</span>
+                            <span>${peso(groceryFund)}</span>
+                        </div>
+                    </div>
+
+                    <div class="fund-coverage">
+                        <div class="bar-top">
+                            <span class="bar-name">Covers the low-stock run</span>
+                            <span class="bar-value">${percent(coverage, 0)}<span class="bar-pct">of ${peso(restockTotal)}</span></span>
+                        </div>
+                        <div class="bar-track" aria-hidden="true"><div class="bar-fill ${coverage < 100 ? 'is-amber' : ''}" style="width: ${coverage.toFixed(1)}%"></div></div>
+                        <p class="fund-note">${escapeHtml(coverageNote)}</p>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card" aria-label="Today's grocery runs">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Today&rsquo;s grocery runs</h2>
+                        <p class="card-sub">What was already bought for the store today.</p>
+                    </div>
+                    <span class="badge badge-soft">${peso(todayRunSpend)} spent</span>
                 </div>
-                <h2>Groceries page is empty</h2>
-                <p>This is a blank page for now. Grocery lists and supplies will be added here later.</p>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>When</th>
+                                <th>Item</th>
+                                <th>Quantity</th>
+                                <th>Bought from</th>
+                                <th class="num">Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>${runRows || '<tr><td colspan="5"><div class="empty-state">No grocery runs recorded today.</div></td></tr>'}</tbody>
+                        ${todayRuns.length > 0 ? `
+                        <tfoot>
+                            <tr>
+                                <td colspan="4">Total spent on groceries today</td>
+                                <td class="num">${peso(todayRunSpend)}</td>
+                            </tr>
+                        </tfoot>` : ''}
+                    </table>
+                </div>
+                <p class="card-footnote">Money for groceries is the cash left after store expenses. It does not subtract what was already bought today, so you can see both side by side.</p>
             </section>`;
     }
 
