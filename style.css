@@ -1148,6 +1148,59 @@ table.data .num {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.utang-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+}
+
+.utang-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.utang-field input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.utang-field input::placeholder {
+    color: var(--muted);
+}
+
+.utang-field input:focus {
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.utang-field input[type="number"] {
+    font-variant-numeric: tabular-nums;
+}
+
+.utang-note {
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.utang-note.is-warn {
+    color: var(--amber);
+}
+
 .pos-hint {
     color: var(--muted);
     font-size: 12px;
@@ -1647,11 +1700,78 @@ table.data .num {
     }
 }
 
+/* ---------- History ---------- */
+
+.history-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.history-layout-bar {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.history-layout-bar .period-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+}
+
+.history-sections {
+    display: grid;
+    gap: 18px;
+}
+
+.history-sections.is-rows {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.history-sections.is-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+}
+
+.history-sections.is-columns .card {
+    padding: 14px;
+}
+
+.history-sections.is-columns .card-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.history-sections.is-columns table.data {
+    font-size: 12px;
+}
+
+.history-sections.is-columns table.data th {
+    padding: 9px 8px;
+    font-size: 10.5px;
+    white-space: normal;
+}
+
+.history-sections.is-columns table.data td {
+    padding: 10px 8px;
+}
+
+.history-sections.is-columns .cell-main,
+.history-sections.is-columns .txn-items {
+    overflow-wrap: break-word;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1180px) {
     .pos-layout {
         grid-template-columns: minmax(0, 1fr) 336px;
+    }
+
+    .history-sections.is-columns {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

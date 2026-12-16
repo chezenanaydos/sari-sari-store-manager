@@ -66,6 +66,15 @@
         { name: 'Kuya Jomar', lastPurchase: 'Yesterday', balance: 85.00 }
     ];
 
+    // Sample grocery runs for the History layout.
+    const groceryHistory = [
+        { when: 'Today, 6:20 AM', item: 'Cooking oil 1L', qty: '4 bottles', source: 'Palengke', cost: 260.00 },
+        { when: 'Today, 6:20 AM', item: 'White sugar 1kg', qty: '5 packs', source: 'Palengke', cost: 375.00 },
+        { when: 'Yesterday, 5:40 PM', item: 'Eggs, medium', qty: '60 pieces', source: 'Supplier', cost: 420.00 },
+        { when: 'Yesterday, 5:40 PM', item: 'Coffee and shampoo sachets', qty: '1 box', source: 'Wholesaler', cost: 860.00 },
+        { when: 'Dec 14, 7:10 AM', item: 'Plastic bags, assorted', qty: '3 packs', source: 'Palengke', cost: 180.00 }
+    ];
+
     const stockMovements = [
         { time: '7:10 AM', productId: 'p9', type: 'out', qty: 6, note: 'Expired stock pulled out' },
         { time: '7:15 AM', productId: 'p1', type: 'in', qty: 24, note: 'Supplier delivery' },
@@ -75,6 +84,7 @@
 
     const PAYMENT_METHODS = ['Cash', 'GCash', 'Utang'];
     const GCASH_QR_KEY = 'zen-store-gcash-qr';
+    const HISTORY_LAYOUT_KEY = 'zen-store-history-layout';
 
     // ----------------------------------------------------------------------
     // Small helpers
@@ -187,6 +197,15 @@
         }
     }
 
+    function loadHistoryLayout() {
+        try {
+            const saved = window.localStorage.getItem(HISTORY_LAYOUT_KEY);
+            return saved === 'rows' ? 'rows' : 'columns';
+        } catch {
+            return 'columns';
+        }
+    }
+
     // ----------------------------------------------------------------------
     // Derived numbers for today (kept in one place so pages agree)
     // ----------------------------------------------------------------------
@@ -246,10 +265,11 @@
     const state = {
         route: 'home',
         navMode: 'full',
-        pos: { query: '', cart: [], payment: 'Cash', tendered: '' },
+        pos: { query: '', cart: [], payment: 'Cash', tendered: '', utangName: '', utangAmount: '' },
         inventory: { query: '', status: 'all' },
         products: { query: '', category: 'All' },
         finance: { view: 'data' },
+        history: { layout: loadHistoryLayout() },
         account: { gcashQr: loadGcashQr() }
     };
 
@@ -417,8 +437,15 @@
         return { visibleProducts, productCards };
     }
 
+    function cartTotal() {
+        return state.pos.cart.reduce((sum, item) => {
+            const product = findProduct(item.productId);
+            return sum + (product ? product.price * item.qty : 0);
+        }, 0);
+    }
+
     function renderPOS() {
-        const { query, cart, payment, tendered } = state.pos;
+        const { query, cart, payment, tendered, utangName, utangAmount } = state.pos;
         const { visibleProducts, productCards } = getPosCatalogView();
 
         const cartRows = cart.map((item) => {
@@ -443,10 +470,7 @@
         }).join('');
 
         const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
-        const total = cart.reduce((sum, item) => {
-            const product = findProduct(item.productId);
-            return sum + (product ? product.price * item.qty : 0);
-        }, 0);
+        const total = cartTotal();
 
         let change = null;
         if (tendered !== '') {
@@ -498,7 +522,39 @@
                     <a class="btn btn-sm" href="#/account">Add QR in Account</a>
                 </div>`;
         } else {
-            paymentExtra = `<p class="pos-hint">Adds the total to the customer&rsquo;s utang list. The customer picker comes next.</p>`;
+            const utangRaw = utangAmount === '' ? total.toFixed(2) : utangAmount;
+            const utangValue = Number(utangRaw);
+            const paidNow = total - utangValue;
+            let utangNote = `${peso(total)} will be added to the customer's utang.`;
+            let utangNoteClass = '';
+
+            if (cart.length === 0) {
+                utangNote = 'Add items to the cart first.';
+            } else if (!Number.isFinite(utangValue)) {
+                utangNote = 'Enter how much of the total is utang.';
+                utangNoteClass = ' is-warn';
+            } else if (utangValue <= 0) {
+                utangNote = 'Enter an amount greater than zero.';
+                utangNoteClass = ' is-warn';
+            } else if (utangValue > total) {
+                utangNote = `Utang cannot be more than the ${peso(total)} total.`;
+                utangNoteClass = ' is-warn';
+            } else if (paidNow > 0) {
+                utangNote = `${peso(paidNow)} paid now, ${peso(utangValue)} on utang.`;
+            }
+
+            paymentExtra = `
+                <div class="utang-fields">
+                    <label class="utang-field">
+                        <span>Customer name</span>
+                        <input id="pos-utang-name" type="text" maxlength="60" placeholder="Who is taking the utang?" autocomplete="off" value="${escapeHtml(utangName)}">
+                    </label>
+                    <label class="utang-field">
+                        <span>Utang amount</span>
+                        <input id="pos-utang-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${escapeHtml(utangRaw)}">
+                    </label>
+                    <p id="pos-utang-note" class="utang-note${utangNoteClass}">${escapeHtml(utangNote)}</p>
+                </div>`;
         }
 
         return `
@@ -556,11 +612,8 @@
         const display = document.getElementById('pos-change');
         if (!display) return;
 
-        const { cart, tendered } = state.pos;
-        const total = cart.reduce((sum, item) => {
-            const product = findProduct(item.productId);
-            return sum + (product ? product.price * item.qty : 0);
-        }, 0);
+        const { tendered } = state.pos;
+        const total = cartTotal();
 
         let change = null;
         if (tendered !== '') {
@@ -581,6 +634,36 @@
 
         display.textContent = text;
         display.className = className;
+    }
+
+    function updatePOSUtangNote() {
+        const note = document.getElementById('pos-utang-note');
+        if (!note) return;
+
+        const total = cartTotal();
+        const raw = state.pos.utangAmount === '' ? String(total) : state.pos.utangAmount;
+        const value = Number(raw);
+        const paidNow = total - value;
+        let text = `${peso(total)} will be added to the customer's utang.`;
+        let warn = false;
+
+        if (state.pos.cart.length === 0) {
+            text = 'Add items to the cart first.';
+        } else if (!Number.isFinite(value)) {
+            text = 'Enter how much of the total is utang.';
+            warn = true;
+        } else if (value <= 0) {
+            text = 'Enter an amount greater than zero.';
+            warn = true;
+        } else if (value > total) {
+            text = `Utang cannot be more than the ${peso(total)} total.`;
+            warn = true;
+        } else if (paidNow > 0) {
+            text = `${peso(paidNow)} paid now, ${peso(value)} on utang.`;
+        }
+
+        note.textContent = text;
+        note.classList.toggle('is-warn', warn);
     }
 
     function getInventoryView() {
@@ -1022,15 +1105,163 @@
             </div>`;
     }
 
-    function renderHistory() {
+    function renderAI() {
         return `
-            <section class="card empty-page" aria-label="History">
+            <section class="card empty-page" aria-label="AI">
                 <div class="empty-page-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8Z"/><path d="M18 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/></svg>
                 </div>
-                <h2>History is empty</h2>
-                <p>Nothing has been recorded yet. Past sales and stock activity will show up here later.</p>
+                <h2>AI page is empty</h2>
+                <p>This is a blank page for now. AI features will be added here later.</p>
             </section>`;
+    }
+
+    function renderGroceries() {
+        return `
+            <section class="card empty-page" aria-label="Groceries">
+                <div class="empty-page-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.2 10.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z"/><path d="M9 9V6.5a3 3 0 0 1 6 0V9"/></svg>
+                </div>
+                <h2>Groceries page is empty</h2>
+                <p>This is a blank page for now. Grocery lists and supplies will be added here later.</p>
+            </section>`;
+    }
+
+    function renderHistory() {
+        const layout = state.history.layout;
+        const itemSummary = (transaction) => {
+            const names = transaction.items
+                .map((item) => {
+                    const product = findProduct(item.productId);
+                    return product ? `${product.name} x${item.qty}` : '';
+                })
+                .filter(Boolean);
+            return names.length > 2
+                ? `${names.slice(0, 2).join(', ')} +${names.length - 2} more`
+                : names.join(', ');
+        };
+
+        const salesRows = transactions.slice().reverse().map((transaction) => `
+            <tr>
+                <td class="nowrap"><span class="cell-main">${transaction.id}</span></td>
+                <td class="nowrap muted">${transaction.time}</td>
+                <td>${transaction.customer ? escapeHtml(transaction.customer) : '<span class="muted">Walk-in</span>'}</td>
+                <td><div class="txn-items">${itemSummary(transaction)}</div></td>
+                <td>${paymentBadge(transaction.payment)}</td>
+                <td class="num num-strong">${peso(transactionTotal(transaction))}</td>
+            </tr>`).join('');
+
+        const groceryRows = groceryHistory.map((entry) => `
+            <tr>
+                <td class="nowrap muted">${escapeHtml(entry.when)}</td>
+                <td><span class="cell-main">${escapeHtml(entry.item)}</span></td>
+                <td class="nowrap">${escapeHtml(entry.qty)}</td>
+                <td class="nowrap muted">${escapeHtml(entry.source)}</td>
+                <td class="num num-strong">${peso(entry.cost)}</td>
+            </tr>`).join('');
+
+        const paymentRows = transactions.slice().reverse().map((transaction) => {
+            const isPaid = transaction.payment !== 'Utang';
+            return `
+                <tr>
+                    <td class="nowrap muted">${transaction.time}</td>
+                    <td>${transaction.customer ? escapeHtml(transaction.customer) : '<span class="muted">Walk-in</span>'}</td>
+                    <td>${paymentBadge(transaction.payment)}</td>
+                    <td><span class="badge ${isPaid ? 'badge-ok' : 'badge-low'}">${isPaid ? 'Paid' : 'Unpaid'}</span></td>
+                    <td class="num num-strong">${peso(transactionTotal(transaction))}</td>
+                </tr>`;
+        }).join('');
+
+        return `
+            <div class="history-page">
+                <div class="history-layout-bar">
+                    <div class="period-switch" role="group" aria-label="History layout">
+                        <button type="button" class="period-btn ${layout === 'rows' ? 'active' : ''}" data-action="set-history-layout" data-layout="rows" aria-pressed="${layout === 'rows'}" title="Stack the three histories">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.2"/><rect x="3" y="15" width="18" height="5" rx="1.2"/></svg>
+                            Rows
+                        </button>
+                        <button type="button" class="period-btn ${layout === 'columns' ? 'active' : ''}" data-action="set-history-layout" data-layout="columns" aria-pressed="${layout === 'columns'}" title="Show the three histories side by side">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.2"/><rect x="10" y="4" width="5" height="16" rx="1.2"/><rect x="17" y="4" width="4" height="16" rx="1.2"/></svg>
+                            Columns
+                        </button>
+                    </div>
+                </div>
+
+                <div class="history-sections is-${layout}">
+                    <section class="card" aria-label="Customer history">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Customer history</h2>
+                        <p class="card-sub">Sales recorded at the counter and who bought them.</p>
+                    </div>
+                    <span class="badge badge-soft">${transactions.length} sales</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Receipt</th>
+                                <th>Time</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th>Payment</th>
+                                <th class="num">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>${salesRows}</tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" aria-label="Grocery history">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Grocery history</h2>
+                        <p class="card-sub">Grocery runs and supplies bought for the store.</p>
+                    </div>
+                    <span class="badge badge-soft">Sample entries</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>When</th>
+                                <th>Item</th>
+                                <th>Quantity</th>
+                                <th>Bought from</th>
+                                <th class="num">Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>${groceryRows}</tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" aria-label="Payment history">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Payment history</h2>
+                        <p class="card-sub">How each recent sale was paid.</p>
+                    </div>
+                    <span class="badge badge-soft">${transactions.length} payments</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Customer</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                                <th class="num">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>${paymentRows}</tbody>
+                    </table>
+                </div>
+            </section>
+                </div>
+            </div>`;
     }
 
     function renderAccount() {
@@ -1081,7 +1312,9 @@
         pos: { title: 'POS' },
         inventory: { title: 'Inventory' },
         products: { title: 'Products' },
+        groceries: { title: 'Groceries' },
         finance: { title: 'Finance' },
+        ai: { title: 'AI' },
         history: { title: 'History' },
         account: { title: 'Account' }
     };
@@ -1091,7 +1324,9 @@
         pos: renderPOS,
         inventory: renderInventory,
         products: renderProducts,
+        groceries: renderGroceries,
         finance: renderFinance,
+        ai: renderAI,
         history: renderHistory,
         account: renderAccount
     };
@@ -1297,6 +1532,8 @@
             case 'clear-cart':
                 state.pos.cart = [];
                 state.pos.tendered = '';
+                state.pos.utangName = '';
+                state.pos.utangAmount = '';
                 render();
                 break;
             case 'set-payment':
@@ -1311,12 +1548,44 @@
                 state.finance.view = target.dataset.view;
                 render();
                 break;
+            case 'set-history-layout': {
+                state.history.layout = target.dataset.layout === 'columns' ? 'columns' : 'rows';
+                try {
+                    window.localStorage.setItem(HISTORY_LAYOUT_KEY, state.history.layout);
+                } catch {
+                    /* Layout still applies for this visit. */
+                }
+                render();
+                break;
+            }
             case 'remove-gcash-qr':
                 removeGcashQr();
                 break;
-            case 'complete-sale':
+            case 'complete-sale': {
+                if (state.pos.payment === 'Utang') {
+                    const name = state.pos.utangName.trim();
+                    const total = cartTotal();
+                    const amount = state.pos.utangAmount === '' ? total : Number(state.pos.utangAmount);
+
+                    if (!name) {
+                        toast('Add the customer\'s name for this utang.');
+                        break;
+                    }
+                    if (!Number.isFinite(amount) || amount <= 0) {
+                        toast('Enter how much of the total is utang.');
+                        break;
+                    }
+                    if (amount > total) {
+                        toast(`Utang cannot be more than the ${peso(total)} total.`);
+                        break;
+                    }
+
+                    toast(`Draft layout: utang for ${name} set at ${peso(amount)}. Checkout is not wired to stock and finance yet.`);
+                    break;
+                }
                 toast('Draft layout: checkout is not wired to stock and finance yet.');
                 break;
+            }
             case 'set-inventory-status':
                 state.inventory.status = target.dataset.status;
                 render();
@@ -1344,6 +1613,11 @@
         } else if (target.id === 'pos-tendered') {
             state.pos.tendered = target.value;
             updatePOSChange();
+        } else if (target.id === 'pos-utang-name') {
+            state.pos.utangName = target.value;
+        } else if (target.id === 'pos-utang-amount') {
+            state.pos.utangAmount = target.value;
+            updatePOSUtangNote();
         } else if (target.id === 'inventory-search') {
             state.inventory.query = target.value;
             updateInventoryResults();
