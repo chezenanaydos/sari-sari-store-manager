@@ -85,6 +85,7 @@
     const PAYMENT_METHODS = ['Cash', 'GCash', 'Utang'];
     const GCASH_QR_KEY = 'zen-store-gcash-qr';
     const HISTORY_LAYOUT_KEY = 'zen-store-history-layout';
+    const THEME_KEY = 'zen-store-theme';
 
     // ----------------------------------------------------------------------
     // Small helpers
@@ -206,6 +207,14 @@
         }
     }
 
+    function loadTheme() {
+        try {
+            return window.localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+        } catch {
+            return 'dark';
+        }
+    }
+
     // ----------------------------------------------------------------------
     // Derived numbers for today (kept in one place so pages agree)
     // ----------------------------------------------------------------------
@@ -270,8 +279,32 @@
         products: { query: '', category: 'All' },
         finance: { view: 'data' },
         history: { layout: loadHistoryLayout() },
+        theme: loadTheme(),
         account: { gcashQr: loadGcashQr() }
     };
+
+    // ----------------------------------------------------------------------
+    // Theme: dark (default) or light
+    // ----------------------------------------------------------------------
+
+    function applyTheme() {
+        document.documentElement.dataset.theme = state.theme;
+    }
+
+    function setTheme(theme) {
+        if (theme !== 'light' && theme !== 'dark') return;
+        if (state.theme === theme) return;
+
+        state.theme = theme;
+        try {
+            window.localStorage.setItem(THEME_KEY, theme);
+        } catch {
+            /* Theme still applies for this visit if storage is blocked. */
+        }
+        applyTheme();
+        render();
+        toast(theme === 'light' ? 'Light mode on.' : 'Dark mode on.');
+    }
 
     // ----------------------------------------------------------------------
     // Navigation modes: full -> icons only -> hidden -> full
@@ -1439,7 +1472,37 @@
 
     function renderAccount() {
         const qr = state.account.gcashQr;
+        const theme = state.theme;
+
+        const sunIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="M4.6 4.6 6 6"/><path d="M18 18l1.4 1.4"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="M4.6 19.4 6 18"/><path d="M18 6l1.4-1.4"/></svg>';
+        const moonIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
+        const checkIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+        const themeOption = (value, name, sub, swatchClass, icon) => `
+            <button type="button" class="theme-option ${theme === value ? 'active' : ''}" data-action="set-theme" data-theme="${value}" aria-pressed="${theme === value}">
+                <span class="theme-swatch ${swatchClass}" aria-hidden="true">${icon}</span>
+                <span class="theme-option-info">
+                    <span class="theme-option-name">${name}</span>
+                    <span class="theme-option-sub">${sub}</span>
+                </span>
+                <span class="theme-check" aria-hidden="true">${checkIcon}</span>
+            </button>`;
+
         return `
+            <section class="card account-appearance-card" aria-label="Appearance">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Appearance</h2>
+                        <p class="card-sub">Choose how Zen Store looks. It applies to every page and stays saved in this browser on this device.</p>
+                    </div>
+                    <span class="badge badge-soft">${theme === 'light' ? 'Light mode' : 'Dark mode'}</span>
+                </div>
+                <div class="theme-options" role="group" aria-label="Theme">
+                    ${themeOption('light', 'Light mode', 'Bright background, dark text', 'theme-swatch-light', sunIcon)}
+                    ${themeOption('dark', 'Dark mode', 'Charcoal background, light text', 'theme-swatch-dark', moonIcon)}
+                </div>
+            </section>
+
             <section class="card account-qr-card" aria-label="GCash QR code">
                 <div class="card-head">
                     <div>
@@ -1731,6 +1794,9 @@
                 render();
                 break;
             }
+            case 'set-theme':
+                setTheme(target.dataset.theme);
+                break;
             case 'remove-gcash-qr':
                 removeGcashQr();
                 break;
@@ -1832,6 +1898,12 @@
     // ----------------------------------------------------------------------
 
     window.addEventListener('storage', (event) => {
+        if (event.key === THEME_KEY) {
+            state.theme = loadTheme();
+            applyTheme();
+            if (state.route === 'account') render();
+            return;
+        }
         if (event.key !== GCASH_QR_KEY) return;
         state.account.gcashQr = loadGcashQr();
         if (state.route === 'account' || state.route === 'pos') render();
@@ -1849,6 +1921,7 @@
 
     state.route = routeFromHash();
     window.addEventListener('hashchange', handleRouteChange);
+    applyTheme();
     applyNavMode();
     render();
 })();

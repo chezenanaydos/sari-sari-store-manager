@@ -3,9 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="dark light">
     <meta name="description" content="Zen Store - POS, inventory, products, and finance manager for sari-sari stores. Draft layout.">
     <title>Zen Store</title>
+    <script>
+        // Apply the saved theme before the first paint so the page never flashes.
+        try {
+            if (window.localStorage.getItem('zen-store-theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (error) {
+            /* Storage may be blocked; dark mode stays the default. */
+        }
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
