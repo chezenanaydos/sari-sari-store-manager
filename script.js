@@ -280,7 +280,7 @@
         finance: { view: 'data' },
         history: { layout: loadHistoryLayout() },
         theme: loadTheme(),
-        account: { gcashQr: loadGcashQr() }
+        account: { gcashQr: loadGcashQr(), user: null, authLoading: true, authMode: 'login', authError: '' }
     };
 
     // ----------------------------------------------------------------------
@@ -1489,6 +1489,23 @@
             </button>`;
 
         return `
+            <section class="card account-auth-card" aria-label="Account sign in">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">${state.account.user ? 'Your account' : (state.account.authMode === 'register' ? 'Create account' : 'Sign in')}</h2>
+                        <p class="card-sub">${state.account.authLoading ? 'Checking sign-in status…' : state.account.user ? `Signed in as ${escapeHtml(state.account.user.fullName || state.account.user.username)}` : 'Sign in to your Zen Store account.'}</p>
+                    </div>
+                </div>
+                ${state.account.authLoading ? '' : state.account.user
+                    ? '<button type="button" class="btn" data-action="auth-logout">Sign out</button>'
+                    : `<form id="auth-form" class="auth-form">
+                        ${state.account.authMode === 'register' ? `<label class="auth-field">Full name <input name="fullName" autocomplete="name" maxlength="100"></label><label class="auth-field">Username <input name="username" autocomplete="username" minlength="3" maxlength="40" required></label><label class="auth-field">Email (optional) <input name="email" type="email" autocomplete="email"></label>` : '<label class="auth-field">Username or email <input name="login" autocomplete="username" required></label>'}
+                        <label class="auth-field">Password <input name="password" type="password" autocomplete="${state.account.authMode === 'register' ? 'new-password' : 'current-password'}" minlength="8" required></label>
+                        ${state.account.authError ? `<p class="auth-error" role="alert">${escapeHtml(state.account.authError)}</p>` : ''}
+                        <div class="auth-actions"><button type="submit" class="btn btn-primary">${state.account.authMode === 'register' ? 'Create account' : 'Sign in'}</button><button type="button" class="btn btn-ghost" data-action="auth-mode">${state.account.authMode === 'register' ? 'I already have an account' : 'Create an account'}</button></div>
+                    </form>`}
+            </section>
+
             <section class="card account-appearance-card" aria-label="Appearance">
                 <div class="card-head">
                     <div>
@@ -1611,6 +1628,46 @@
                     }
                 }
             }
+        }
+    }
+
+    async function loadCurrentUser() {
+        try {
+            const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Could not check sign-in status.');
+            state.account.user = data.user || null;
+        } catch (error) {
+            state.account.authError = error.message || 'Could not reach the sign-in service.';
+        } finally {
+            state.account.authLoading = false;
+            if (state.route === 'account') render();
+        }
+    }
+
+    async function submitAuthForm(form) {
+        const formData = new FormData(form);
+        const payload = Object.fromEntries(formData.entries());
+        const register = state.account.authMode === 'register';
+        state.account.authError = '';
+        const submitButton = form.querySelector('[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+        try {
+            const response = await fetch(register ? '/api/auth/register' : '/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(register ? payload : { login: payload.login, password: payload.password })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'Could not complete that request.');
+            state.account.user = data.user || null;
+            state.account.authError = '';
+            render();
+            toast(register ? 'Account created and signed in.' : 'Signed in.');
+        } catch (error) {
+            state.account.authError = error.message || 'Could not reach the sign-in service.';
+            render();
         }
     }
 
@@ -1797,6 +1854,24 @@
             case 'set-theme':
                 setTheme(target.dataset.theme);
                 break;
+            case 'auth-mode':
+                state.account.authMode = state.account.authMode === 'login' ? 'register' : 'login';
+                state.account.authError = '';
+                render();
+                break;
+            case 'auth-logout':
+                fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+                    .then(async (response) => {
+                        const data = await response.json().catch(() => ({}));
+                        if (!response.ok) throw new Error(data.error || 'Could not sign out.');
+                        state.account.user = null;
+                        state.account.authMode = 'login';
+                        state.account.authError = '';
+                        render();
+                        toast('Signed out.');
+                    })
+                    .catch((error) => toast(error.message || 'Could not sign out.'));
+                break;
             case 'remove-gcash-qr':
                 removeGcashQr();
                 break;
@@ -1878,6 +1953,13 @@
         }
     });
 
+    document.addEventListener('submit', (event) => {
+        if (event.target && event.target.id === 'auth-form') {
+            event.preventDefault();
+            submitAuthForm(event.target);
+        }
+    });
+
     if (productForm) {
         productForm.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -1924,4 +2006,5 @@
     applyTheme();
     applyNavMode();
     render();
+    loadCurrentUser();
 })();
