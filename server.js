@@ -230,6 +230,11 @@ app.use((req, res, next) => {
     }
     next();
 });
+// The landing page is the public front door; the app itself lives at /index.html.
+app.get('/', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(path.join(ROOT_DIR, 'landing.html'));
+});
 app.use(express.static(ROOT_DIR, {
     dotfiles: 'deny',
     index: 'index.html',
