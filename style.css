@@ -229,8 +229,54 @@ a {
     font-weight: 600;
 }
 
-.sidebar-foot {
+.sidebar-bottom {
     margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sidebar-create {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--accent-border);
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-create[hidden] {
+    display: none;
+}
+
+.sidebar-create:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.sidebar-create-icon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.sidebar-create-icon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.sidebar-foot {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1440,6 +1486,17 @@ table.data .num {
     font-weight: 600;
 }
 
+/* ---------- Account: signed-in card ---------- */
+
+.account-auth-card {
+    max-width: 860px;
+}
+
+.account-auth-card .card-head {
+    align-items: center;
+    margin-bottom: 0;
+}
+
 /* ---------- Account (GCash QR) ---------- */
 
 .account-qr-card {
@@ -1707,6 +1764,20 @@ table.data .num {
     }
 
     .app.nav-icons .nav-link span {
+        display: none;
+    }
+
+    .app.nav-icons .sidebar-bottom {
+        align-self: stretch;
+    }
+
+    .app.nav-icons .sidebar-create {
+        justify-content: center;
+        width: calc(100% - 4px);
+        padding: 11px 0;
+    }
+
+    .app.nav-icons .sidebar-create-label {
         display: none;
     }
 
@@ -2014,6 +2085,8 @@ table.data .num {
         position: sticky;
         top: 0;
         height: auto;
+        width: 100%;
+        min-width: 0;
         flex-direction: row;
         align-items: center;
         gap: 14px;
@@ -2033,6 +2106,7 @@ table.data .num {
 
     .nav {
         flex: 1;
+        min-width: 0;
         flex-direction: row;
         gap: 4px;
         overflow-x: auto;
@@ -2046,6 +2120,16 @@ table.data .num {
 
     .sidebar-foot {
         display: none;
+    }
+
+    .sidebar-bottom {
+        margin-top: 0;
+        flex-shrink: 0;
+    }
+
+    .sidebar-create {
+        padding: 8px 10px;
+        font-size: 13px;
     }
 
     .nav-toggle {
@@ -2064,6 +2148,7 @@ table.data .num {
     .theme-options {
         grid-template-columns: 1fr;
     }
+
 }
 
 @media (max-width: 560px) {
