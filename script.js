@@ -587,7 +587,7 @@
     }
 
     function paymentChart(summary) {
-        const classes = { Cash: 'is-lime', GCash: 'is-yellow', Utang: 'is-amber' };
+        const classes = { Cash: 'is-brand', GCash: 'is-yellow', Utang: 'is-amber' };
         const parts = PAYMENT_METHODS.map((method) => ({
             method,
             amount: summary.byPayment[method],
@@ -657,12 +657,12 @@
 
         return chartCard('Where today\'s sales go', sub, `
             <div class="split-bar" aria-hidden="true">
-                ${segment(cogs, 'is-cost')}${segment(expenseTotal, 'is-amber')}${segment(profit, 'is-lime')}
+                ${segment(cogs, 'is-cost')}${segment(expenseTotal, 'is-amber')}${segment(profit, 'is-brand')}
             </div>
             <div class="legend">
                 ${legendRow('Cost of items sold', cogs, ofSales(cogs), 'is-cost')}
                 ${legendRow('Store expenses', expenseTotal, ofSales(expenseTotal), 'is-amber')}
-                ${legendRow(netIncome < 0 ? 'Short by' : 'Left for you', Math.abs(netIncome), ofSales(Math.abs(netIncome)), netIncome < 0 ? 'is-red' : 'is-lime')}
+                ${legendRow(netIncome < 0 ? 'Short by' : 'Left for you', Math.abs(netIncome), ofSales(Math.abs(netIncome)), netIncome < 0 ? 'is-red' : 'is-brand')}
             </div>`, '<a class="card-link" href="#/finance">Open Finance &rarr;</a>');
     }
 

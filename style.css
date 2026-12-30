@@ -1,6 +1,6 @@
 /* ==========================================================================
    Sarimi - app styles
-   Soft grey canvas, flat white cards, ink buttons, and lime / yellow / orange
+   Cream canvas, flat white cards, maroon buttons, and maroon / yellow / orange
    data colours with a fine diagonal hatch. No frameworks, no build step.
    ========================================================================== */
 
@@ -23,86 +23,93 @@
 
 /* Dark mode, plus the tokens both themes share. */
 :root {
-    --lime: #a4d65a;
-    --lime-strong: #92c04d;
+    --brand: #e58a9c;
+    --brand-strong: #d9778b;
     --orange: #ffb460;
-    --lemon: #ffe84a;
-    --ink: #10130d;
+    --lemon: #ffd25e;
+    --ink: #2b1a17;
+    /* Deep maroon panels, the same in both themes. */
+    --panel: #8e2f45;
+    --panel-strong: #6f2134;
+    --on-panel: #fff6ea;
     --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0 1px, transparent 1px 5px);
 
-    --bg: #0e0f0d;
-    --sidebar-bg: #171916;
-    --surface: #1a1c19;
-    --surface-2: #232621;
-    --surface-3: #2e312b;
-    --border: #2f332c;
-    --border-soft: #262923;
-    --border-strong: #43473f;
-    --text: #f6f7f4;
-    --text-soft: #c8cbc3;
-    --muted: #989c92;
-    --primary: #a4d65a;
-    --primary-hover: #b5e36f;
-    --on-primary: #10130d;
-    --accent: #a9dc60;
-    --accent-soft: rgba(164, 214, 90, 0.13);
-    --accent-border: rgba(164, 214, 90, 0.38);
+    --bg: #150f0f;
+    --sidebar-bg: #1e1616;
+    --surface: #221919;
+    --surface-2: #2c2121;
+    --surface-3: #392b2b;
+    --border: #3b2d2d;
+    --border-soft: #302424;
+    --border-strong: #574343;
+    --text: #fbf4ee;
+    --text-soft: #dccbc3;
+    --muted: #ab978f;
+    --primary: #e58a9c;
+    --primary-hover: #f0a0b0;
+    --on-primary: #24110f;
+    --accent: #f09aac;
+    --accent-soft: rgba(229, 138, 156, 0.14);
+    --accent-border: rgba(229, 138, 156, 0.42);
     --amber: #ffb460;
     --amber-soft: rgba(255, 180, 96, 0.13);
     --amber-border: rgba(255, 180, 96, 0.34);
-    --red: #ff8a7a;
-    --red-soft: rgba(255, 138, 122, 0.13);
-    --red-border: rgba(255, 138, 122, 0.35);
-    --yellow: #f5e060;
+    --red: #ff7f5c;
+    --red-soft: rgba(255, 127, 92, 0.13);
+    --red-border: rgba(255, 127, 92, 0.38);
+    --yellow: #ffd25e;
     --yellow-soft: rgba(255, 232, 74, 0.12);
     --yellow-border: rgba(255, 232, 74, 0.32);
-    --on-accent: #10130d;
+    --on-accent: #24110f;
     --row-hover: rgba(255, 255, 255, 0.025);
     --knob-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    --glass-bg: rgba(26, 28, 25, 0.96);
+    --glass-bg: rgba(34, 25, 25, 0.96);
     --glass-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
     --dialog-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
-    --toast-bg: #2e312b;
+    --toast-bg: #392b2b;
     --toast-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
     --radius: 10px;
     --font: "Red Hat Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Light mode (default for new visitors). Lime is for fills; text uses a deeper green to stay readable. */
+/* Light mode (default for new visitors). Colours follow Mari, the mascot: maroon apron, cream, and warm brown. */
 html[data-theme="light"] {
-    --bg: #f3f3f3;
+    --brand: #8e2f45;
+    --brand-strong: #742438;
+    --on-accent: #ffffff;
+    --bg: #fbf4ea;
     --sidebar-bg: #ffffff;
     --surface: #ffffff;
-    --surface-2: #f5f5f5;
-    --surface-3: #ececec;
-    --border: #e6e6e6;
-    --border-soft: #efefef;
-    --border-strong: #d3d3d3;
-    --text: #10130d;
-    --text-soft: #3d413a;
-    --muted: #686c65;
-    --primary: #10130d;
-    --primary-hover: #2c3028;
+    --surface-2: #fbf6ef;
+    --surface-3: #f3e9dd;
+    --border: #ecdfd0;
+    --border-soft: #f3e9dd;
+    --border-strong: #d9c6b4;
+    --text: #2b1a17;
+    --text-soft: #543f39;
+    --muted: #7a625a;
+    --primary: #8e2f45;
+    --primary-hover: #742438;
     --on-primary: #ffffff;
-    --accent: #467410;
-    --accent-soft: rgba(164, 214, 90, 0.20);
-    --accent-border: rgba(125, 175, 55, 0.55);
+    --accent: #8e2f45;
+    --accent-soft: rgba(142, 47, 69, 0.10);
+    --accent-border: rgba(142, 47, 69, 0.42);
     --amber: #985200;
     --amber-soft: rgba(255, 180, 96, 0.22);
     --amber-border: rgba(240, 150, 50, 0.45);
-    --red: #c0392b;
+    --red: #c7341c;
     --red-soft: rgba(224, 82, 66, 0.10);
     --red-border: rgba(224, 82, 66, 0.30);
-    --yellow: #6f6000;
-    --yellow-soft: rgba(255, 232, 74, 0.32);
-    --yellow-border: rgba(214, 188, 20, 0.50);
+    --yellow: #6f5600;
+    --yellow-soft: rgba(255, 210, 94, 0.32);
+    --yellow-border: rgba(224, 170, 40, 0.55);
     --row-hover: rgba(0, 0, 0, 0.02);
-    --knob-shadow: 0 4px 12px rgba(16, 19, 13, 0.10);
+    --knob-shadow: 0 4px 12px rgba(43, 26, 23, 0.10);
     --glass-bg: rgba(255, 255, 255, 0.96);
-    --glass-shadow: 0 10px 26px rgba(16, 19, 13, 0.08);
-    --dialog-shadow: 0 24px 70px rgba(16, 19, 13, 0.18);
+    --glass-shadow: 0 10px 26px rgba(43, 26, 23, 0.08);
+    --dialog-shadow: 0 24px 70px rgba(43, 26, 23, 0.18);
     --toast-bg: #ffffff;
-    --toast-shadow: 0 12px 34px rgba(16, 19, 13, 0.14);
+    --toast-shadow: 0 12px 34px rgba(43, 26, 23, 0.14);
 }
 
 * {
@@ -141,7 +148,7 @@ a {
 }
 
 ::selection {
-    background: var(--lime);
+    background: var(--brand);
     color: var(--on-accent);
 }
 
@@ -190,18 +197,17 @@ a {
 .brand-mark {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     background: transparent;
     color: var(--text);
     flex-shrink: 0;
 }
 
-.brand-mark svg {
+.brand-mark img {
     display: block;
-    width: 30px;
-    height: 30px;
-    fill: currentColor;
+    width: 40px;
+    height: 40px;
 }
 
 .brand-text {
@@ -330,7 +336,7 @@ a {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--lime);
+    background: var(--brand);
     box-shadow: 0 0 0 3px var(--accent-soft);
     flex-shrink: 0;
 }
@@ -599,9 +605,9 @@ a {
 }
 
 .badge-ok {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
+    background: var(--surface-3);
+    border-color: var(--border-strong);
+    color: var(--text-soft);
 }
 
 .badge-low {
@@ -987,7 +993,7 @@ table.data .num {
 }
 
 .price-input {
-    border-color: var(--lime);
+    border-color: var(--brand);
     background: var(--surface-3);
     color: var(--text);
 }
@@ -1038,7 +1044,7 @@ table.data .num {
     width: 100%;
     max-width: 58px;
     border-radius: 6px 6px 0 0;
-    background: var(--hatch), var(--lime);
+    background: var(--hatch), var(--brand);
     opacity: 0.5;
 }
 
@@ -1078,7 +1084,7 @@ table.data .num {
 }
 
 .donut-track { stroke: var(--surface-3); }
-.donut-part.is-lime { stroke: var(--lime); }
+.donut-part.is-brand { stroke: var(--brand); }
 .donut-part.is-yellow { stroke: var(--lemon); }
 .donut-part.is-amber { stroke: var(--orange); }
 
@@ -1135,7 +1141,7 @@ table.data .num {
     font-variant-numeric: tabular-nums;
 }
 
-.legend-dot.is-lime, .split-part.is-lime { background: var(--hatch), var(--lime); }
+.legend-dot.is-brand, .split-part.is-brand { background: var(--hatch), var(--brand); }
 .legend-dot.is-yellow { background: var(--hatch), var(--lemon); }
 .legend-dot.is-amber, .split-part.is-amber { background: var(--hatch), var(--orange); }
 .legend-dot.is-cost, .split-part.is-cost { background: var(--muted); }
@@ -1767,7 +1773,7 @@ table.data .num {
     height: 100%;
     min-width: 4px;
     border-radius: 4px;
-    background: var(--hatch), var(--lime);
+    background: var(--hatch), var(--brand);
 }
 
 .bar-fill.is-amber { background: var(--hatch), var(--orange); }
@@ -1915,7 +1921,7 @@ table.data .num {
 }
 
 .dialog::backdrop {
-    background: rgba(16, 19, 13, 0.5);
+    background: rgba(43, 26, 23, 0.5);
     backdrop-filter: blur(2px);
 }
 
@@ -2049,7 +2055,7 @@ table.data .num {
     width: 100%;
     height: min(280px, 34vh);
     border-radius: 10px;
-    background: #10130d;
+    background: #2b1a17;
     object-fit: contain;
 }
 
@@ -2142,14 +2148,14 @@ table.data .num {
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--lime);
-    color: var(--ink);
+    background: var(--brand);
+    color: var(--on-accent);
     box-shadow: var(--glass-shadow);
     cursor: pointer;
     transition: background 0.15s ease, transform 0.12s ease;
 }
 
-.fab-button:hover { background: var(--lime-strong); }
+.fab-button:hover { background: var(--brand-strong); }
 .fab-button:active { transform: scale(0.95); }
 
 .fab-button svg {
@@ -2443,13 +2449,13 @@ table.data .num {
 
 /* Fixed preview colours so each swatch shows its own theme, whichever one is active. */
 .theme-swatch-light {
-    background: #f3f3f3;
-    color: #10130d;
+    background: #fbf4ea;
+    color: #8e2f45;
 }
 
 .theme-swatch-dark {
-    background: #1a1c19;
-    color: #a4d65a;
+    background: #221919;
+    color: #e58a9c;
 }
 
 .theme-option-info {
@@ -2678,13 +2684,13 @@ table.data .num {
     }
 
     .brand-mark {
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
     }
 
-    .brand-mark svg {
-        width: 26px;
-        height: 26px;
+    .brand-mark img {
+        width: 34px;
+        height: 34px;
     }
 
     .floating-switch .period-btn {
