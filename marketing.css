@@ -1032,7 +1032,7 @@ html[data-theme="light"] .dash-float {
 
 .cta-band p {
     margin: 0;
-    color: #f6dcd3;
+    color: var(--on-panel-soft);
     font-size: 15.5px;
     line-height: 1.65;
 }
@@ -1410,7 +1410,7 @@ html[data-theme="light"] .auth-shell {
 .auth-aside-lead {
     max-width: 400px;
     margin: 0;
-    color: #f6dcd3;
+    color: var(--on-panel-soft);
     font-size: 14.5px;
     line-height: 1.65;
 }
@@ -1459,7 +1459,7 @@ html[data-theme="light"] .auth-shell {
 .aside-list div span {
     display: block;
     margin-top: 2px;
-    color: #f6dcd3;
+    color: var(--on-panel-soft);
     font-size: 12.5px;
     line-height: 1.55;
 }
@@ -1493,6 +1493,11 @@ html[data-theme="light"] .auth-shell {
     font-size: 10.5px;
     font-weight: 700;
     line-height: 1.4;
+}
+
+html:not([data-theme="light"]) .aside-chip {
+    background: #ece9e4;
+    color: #2a2a2e;
 }
 
 .aside-rows {
