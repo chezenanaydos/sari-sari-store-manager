@@ -957,6 +957,41 @@ table.data .num {
     font-size: 12.5px;
 }
 
+/* ---------- Editable prices (Products) ---------- */
+
+.price-edit,
+.price-input {
+    box-sizing: border-box;
+    width: 104px;
+    margin: -6px -9px -6px 0;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.4;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.price-edit {
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.price-cell:hover .price-edit {
+    border-color: var(--border-strong);
+    background: var(--surface-3);
+}
+
+.price-input {
+    border-color: var(--lime);
+    background: var(--surface-3);
+    color: var(--text);
+}
+
 /* ---------- Home charts ---------- */
 
 .chart-card {
@@ -1960,6 +1995,222 @@ table.data .num {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
+}
+
+.form-preview,
+.form-error {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.form-preview {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text-soft);
+}
+
+.form-preview.is-warn {
+    background: var(--red-soft);
+    color: var(--red);
+}
+
+.form-error { color: var(--red); }
+.form-error:empty { display: none; }
+
+.check-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.check-row[hidden] { display: none; }
+
+.check-row input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--accent);
+}
+
+.photo-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.photo-box[hidden] { display: none; }
+
+.photo-box video,
+.photo-box img {
+    width: 100%;
+    height: min(280px, 34vh);
+    border-radius: 10px;
+    background: #10130d;
+    object-fit: contain;
+}
+
+.photo-box video[hidden],
+.photo-box img[hidden] { display: none; }
+
+.photo-note {
+    margin: 0;
+    padding: 22px 16px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.photo-actions [hidden] { display: none; }
+
+.photo-thumb {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-3);
+    overflow: hidden;
+    cursor: zoom-in;
+}
+
+.photo-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photo-dialog {
+    width: fit-content;
+    max-width: calc(100vw - 32px);
+    padding: 14px;
+    text-align: center;
+}
+
+.photo-dialog img {
+    display: block;
+    max-width: 100%;
+    max-height: 76vh;
+    margin-bottom: 12px;
+    border-radius: 8px;
+}
+
+/* ---------- Groceries add button ---------- */
+
+.view[data-page="groceries"] { padding-bottom: 110px; }
+
+.fab {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 35;
+    width: 58px;
+    height: 58px;
+}
+
+.fab[hidden] { display: none; }
+
+.fab svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fab-button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--ink);
+    box-shadow: var(--glass-shadow);
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.fab-button:hover { background: var(--lime-strong); }
+.fab-button:active { transform: scale(0.95); }
+
+.fab-button svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.2;
+    transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.fab.is-open .fab-button svg { transform: rotate(135deg); }
+
+/* The menu scales from the centre of the button (29px in from its corner),
+   so it looks like it comes out of the plus and goes back into it. */
+.fab-menu {
+    position: absolute;
+    right: 0;
+    bottom: 70px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 186px;
+    padding: 7px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--dialog-shadow);
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.2);
+    transform-origin: calc(100% - 29px) calc(100% + 41px);
+    transition: transform 0.16s ease-in, opacity 0.14s ease-in, visibility 0s 0.16s;
+}
+
+.fab.is-open .fab-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.12), opacity 0.14s ease-out, visibility 0s;
+}
+
+.fab-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fab-option:hover { background: var(--surface-2); }
+
+@media (max-width: 860px) {
+    .fab { right: 18px; bottom: 18px; }
+    .view[data-page="groceries"] { padding-bottom: 96px; }
 }
 
 /* ---------- Toast ---------- */

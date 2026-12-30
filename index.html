@@ -157,6 +157,143 @@
         </form>
     </dialog>
 
+    <dialog id="stock-dialog" class="dialog" aria-labelledby="stock-dialog-title">
+        <form id="stock-form" method="dialog" novalidate>
+            <div class="dialog-head">
+                <div>
+                    <h2 id="stock-dialog-title">Stock in</h2>
+                    <p class="muted" id="stock-dialog-sub"></p>
+                </div>
+                <button type="button" class="btn btn-icon btn-ghost" data-action="close-dialog" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="form-grid">
+                <label class="field field-wide">
+                    <span>Product</span>
+                    <select name="productId" id="stock-product"></select>
+                </label>
+                <label class="field">
+                    <span>Quantity</span>
+                    <input type="text" name="qty" id="stock-qty" inputmode="numeric" placeholder="0" autocomplete="off">
+                </label>
+                <label class="field">
+                    <span>Reason</span>
+                    <select name="note" id="stock-note"></select>
+                </label>
+            </div>
+
+            <p class="form-preview" id="stock-preview" aria-live="polite"></p>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-ghost" data-action="close-dialog">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="stock-submit">Add stock</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="grocery-dialog" class="dialog" aria-labelledby="grocery-dialog-title">
+        <form id="grocery-form" method="dialog" novalidate>
+            <div class="dialog-head">
+                <div>
+                    <h2 id="grocery-dialog-title">Add a grocery</h2>
+                    <p class="muted" id="grocery-dialog-sub"></p>
+                </div>
+                <button type="button" class="btn btn-icon btn-ghost" data-action="close-dialog" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="photo-box" id="grocery-photo-box" hidden>
+                <video id="grocery-video" autoplay playsinline muted hidden></video>
+                <img id="grocery-preview" alt="Your grocery photo" hidden>
+                <p class="photo-note" id="grocery-photo-note" hidden></p>
+                <div class="photo-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="grocery-snap" data-action="grocery-snap" hidden>Take photo</button>
+                    <button type="button" class="btn btn-sm" id="grocery-retake" data-action="grocery-camera" hidden>Use camera</button>
+                    <button type="button" class="btn btn-sm" data-action="grocery-pick">Choose picture</button>
+                    <button type="button" class="btn btn-sm" id="grocery-remove-photo" data-action="grocery-remove-photo" hidden>Remove</button>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <label class="field field-wide">
+                    <span>What did you buy?</span>
+                    <input type="text" name="itemName" id="grocery-item" list="grocery-products" maxlength="80" placeholder="e.g. Cooking oil 1L" autocomplete="off">
+                </label>
+                <label class="field">
+                    <span>Quantity</span>
+                    <input type="text" name="qty" id="grocery-qty" inputmode="decimal" placeholder="0" autocomplete="off">
+                </label>
+                <label class="field">
+                    <span>Unit</span>
+                    <select name="unit" id="grocery-unit">
+                        <option value="piece">Piece</option>
+                        <option value="pack">Pack</option>
+                        <option value="sachet">Sachet</option>
+                        <option value="bottle">Bottle</option>
+                        <option value="can">Can</option>
+                        <option value="bar">Bar</option>
+                        <option value="kilo">Kilo</option>
+                        <option value="box">Box</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Total cost (&#8369;)</span>
+                    <input type="text" name="cost" id="grocery-cost" inputmode="decimal" placeholder="0.00" autocomplete="off">
+                </label>
+                <label class="field">
+                    <span>Bought from</span>
+                    <select name="source">
+                        <option>Palengke</option>
+                        <option>Supplier</option>
+                        <option>Wholesaler</option>
+                        <option>Supermarket</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+            </div>
+            <datalist id="grocery-products"></datalist>
+
+            <label class="check-row" id="grocery-stock-row" hidden>
+                <input type="checkbox" name="addStock" id="grocery-add-stock" checked>
+                <span>Also add it to my Inventory stock</span>
+            </label>
+
+            <p class="form-error" id="grocery-error" role="alert"></p>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-ghost" data-action="close-dialog">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="grocery-submit">Save grocery</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="photo-dialog" class="dialog photo-dialog" aria-label="Grocery photo">
+        <img id="photo-full" alt="Grocery photo">
+        <button type="button" class="btn btn-sm" data-action="close-dialog">Close</button>
+    </dialog>
+
+    <input type="file" id="grocery-file" accept="image/*" hidden>
+
+    <!-- Groceries: round add button. The menu grows out of it. -->
+    <div id="grocery-fab" class="fab" hidden>
+        <div id="grocery-fab-menu" class="fab-menu" role="group" aria-label="Add a grocery">
+            <button type="button" class="fab-option" data-action="grocery-add" data-mode="camera">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/></svg>
+                Camera
+            </button>
+            <button type="button" class="fab-option" data-action="grocery-add" data-mode="picture">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="m4 18 5-5 3 3 4-4 4.500 4.500"/></svg>
+                Picture
+            </button>
+            <button type="button" class="fab-option" data-action="grocery-add" data-mode="type">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16z"/><path d="m13.500 6.500 4 4"/></svg>
+                Type it in
+            </button>
+        </div>
+        <button type="button" id="grocery-fab-button" class="fab-button" data-action="toggle-grocery-fab" aria-expanded="false" aria-controls="grocery-fab-menu" aria-label="Add a grocery">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+    </div>
+
     <script src="products.js"></script>
     <script src="script.js"></script>
 </body>

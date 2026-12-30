@@ -62,6 +62,7 @@
     const HISTORY_LAYOUT_KEY = 'zen-store-history-layout';
     const THEME_KEY = 'zen-store-theme';
     const STORE_DATA_KEY = 'zen-store-data';
+    const PRICES_KEY = 'zen-store-prices';
 
     // ----------------------------------------------------------------------
     // Small helpers
@@ -108,7 +109,8 @@
         bottle: 'bottles',
         can: 'cans',
         bar: 'bars',
-        kilo: 'kilos'
+        kilo: 'kilos',
+        box: 'boxes'
     };
 
     function unitLabel(unit, qty) {
@@ -235,6 +237,7 @@
     // ----------------------------------------------------------------------
 
     const startingStock = new Map(products.map((product) => [product.id, product.stock]));
+    const startingPrices = new Map(products.map(({ id, price, cost }) => [id, { price, cost }]));
 
     let transactions = [];
     let expenses = [];
@@ -257,7 +260,7 @@
         products.forEach((product) => { product.stock = startingStock.get(product.id); });
         transactions = sampleTransactions.map((sale) => {
             const items = sale.items.map((item) => {
-                const { price, cost } = findProduct(item.productId);
+                const { price, cost } = startingPrices.get(item.productId);
                 return { ...item, price, cost };
             });
             const total = roundMoney(items.reduce((sum, item) => sum + item.price * item.qty, 0));
@@ -300,6 +303,38 @@
                 groceryHistory,
                 stockMovements
             }));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    // Prices edited on the Products page. They replace the ones in products.js.
+    function readSavedPrices() {
+        try {
+            const saved = JSON.parse(window.localStorage.getItem(PRICES_KEY));
+            return saved && typeof saved === 'object' ? saved : {};
+        } catch {
+            return {};
+        }
+    }
+
+    function loadPrices() {
+        const saved = readSavedPrices();
+        products.forEach((product) => {
+            ['price', 'cost'].forEach((field) => {
+                const value = saved[product.id]?.[field];
+                product[field] = Number.isFinite(value) ? value : startingPrices.get(product.id)[field];
+            });
+        });
+    }
+
+    function savePrice(product, field, value) {
+        product[field] = value;
+        try {
+            const saved = readSavedPrices();
+            saved[product.id] = { ...saved[product.id], [field]: value };
+            window.localStorage.setItem(PRICES_KEY, JSON.stringify(saved));
             return true;
         } catch {
             return false;
@@ -1160,8 +1195,8 @@
                     <span class="muted">Stock levels update when sales, deliveries, and adjustments are recorded.</span>
                 </div>
                 <div class="toolbar-group">
-                    <button type="button" class="btn btn-sm" data-action="draft" data-message="Draft layout: recording stock in is not wired up yet.">+ Stock in</button>
-                    <button type="button" class="btn btn-sm" data-action="draft" data-message="Draft layout: recording stock out is not wired up yet.">- Stock out</button>
+                    <button type="button" class="btn btn-sm" data-action="open-stock-dialog" data-type="in">+ Stock in</button>
+                    <button type="button" class="btn btn-sm" data-action="open-stock-dialog" data-type="out">&minus; Stock out</button>
                 </div>
             </div>
 
@@ -1223,6 +1258,82 @@
             </section>`;
     }
 
+    const PRICE_LABELS = { cost: 'Cost', price: 'Selling price' };
+
+    function priceButton(product, field) {
+        const label = `${PRICE_LABELS[field]} of ${product.name}: ${peso(product[field])}. Edit`;
+        return `<button type="button" class="price-edit" data-price-id="${product.id}" data-price-field="${field}" title="Double-click to edit" aria-label="${escapeHtml(label)}">${peso(product[field])}</button>`;
+    }
+
+    // Returns the typed amount, or null when it is not a usable price.
+    function parsePrice(text, field) {
+        const clean = text.replace(/[\s,\u20B1]/g, '');
+        if (!/^(\d+\.?\d*|\.\d+)$/.test(clean)) return null;
+        const value = roundMoney(Number(clean));
+        if (value > 999999 || (field === 'price' && value === 0)) return null;
+        return value;
+    }
+
+    // Swaps the amount for a text box. Enter or clicking away saves, Esc cancels.
+    function startPriceEdit(button) {
+        const { priceId, priceField: field } = button.dataset;
+        const product = findProduct(priceId);
+        if (!product) return;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.autocomplete = 'off';
+        input.className = 'price-input';
+        input.value = product[field].toFixed(2);
+        input.setAttribute('aria-label', `${PRICE_LABELS[field]} of ${product.name}`);
+
+        let open = true;
+        const close = (refocus) => {
+            open = false;
+            const holder = document.createElement('div');
+            holder.innerHTML = priceButton(product, field);
+            const next = holder.firstElementChild;
+            input.replaceWith(next);
+            if (refocus) next.focus();
+        };
+        const finish = (byKey) => {
+            // The page may have been redrawn while the box was open.
+            if (!open || !input.isConnected) return;
+            const value = parsePrice(input.value, field);
+            if (value === null) {
+                toast(field === 'price' ? 'Enter a selling price above 0.' : 'Enter a valid cost.');
+                if (byKey) input.select();
+                else close(false);
+                return;
+            }
+            if (value === product[field]) {
+                close(byKey);
+                return;
+            }
+            const saved = savePrice(product, field, value);
+            close(byKey);
+            if (!saved) toast('Price changed, but this browser could not save it.');
+            else if (product.price < product.cost) toast(`Saved, but ${product.name} now sells below its cost.`);
+            else toast(`${PRICE_LABELS[field]} of ${product.name} is now ${peso(value)}.`);
+        };
+
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                finish(true);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                close(true);
+            }
+        });
+        input.addEventListener('blur', () => finish(false));
+
+        button.replaceWith(input);
+        input.focus();
+        input.select();
+    }
+
     function getProductsView() {
         const { query, category } = state.products;
         const q = query.trim().toLowerCase();
@@ -1234,7 +1345,7 @@
                 || product.category.toLowerCase().includes(q)
                 || product.barcode.toLowerCase().includes(q);
             return matchesCategory && matchesQuery;
-        });
+        }).sort((a, b) => a.name.localeCompare(b.name));
 
         const rows = filtered.map((product) => `
             <tr>
@@ -1249,8 +1360,8 @@
                 </td>
                 <td class="muted">${escapeHtml(product.category)}</td>
                 <td class="muted">${escapeHtml(product.unit)}</td>
-                <td class="num">${peso(product.cost)}</td>
-                <td class="num num-strong">${peso(product.price)}</td>
+                <td class="num price-cell">${priceButton(product, 'cost')}</td>
+                <td class="num num-strong price-cell">${priceButton(product, 'price')}</td>
                 <td>${demandBadge(product)}</td>
             </tr>`).join('');
 
@@ -1290,7 +1401,7 @@
                 <div class="card-head">
                     <div>
                         <h2 class="card-title">Product catalog</h2>
-                        <p class="card-sub"><span id="products-count">${filtered.length} of ${products.length} products shown</span> &middot; saved items ready to add to Inventory</p>
+                        <p class="card-sub"><span id="products-count">${filtered.length} of ${products.length} products shown</span> &middot; double-click a cost or selling price to edit it</p>
                     </div>
                     <button type="button" class="btn btn-primary btn-sm" data-action="open-product-dialog">+ Add product</button>
                 </div>
@@ -1518,6 +1629,12 @@
         return Math.max(product.reorder * 2 - product.stock, product.reorder);
     }
 
+    function groceryItemCell(entry) {
+        const name = `<span class="cell-main">${escapeHtml(entry.item)}</span>`;
+        if (!entry.photoId) return name;
+        return `<div class="product-cell"><button type="button" class="photo-thumb" data-action="view-photo" data-id="${escapeHtml(entry.photoId)}" aria-label="View photo of ${escapeHtml(entry.item)}"><img data-photo-id="${escapeHtml(entry.photoId)}" alt=""></button>${name}</div>`;
+    }
+
     function renderGroceries() {
         const summary = getTodaySummary();
         const paidIn = (summary.byPayment.Cash || 0) + (summary.byPayment.GCash || 0);
@@ -1567,7 +1684,7 @@
         const runRows = todayRuns.map((entry) => `
             <tr>
                 <td class="nowrap muted">${formatWhen(entry.at)}</td>
-                <td><span class="cell-main">${escapeHtml(entry.item)}</span></td>
+                <td>${groceryItemCell(entry)}</td>
                 <td class="nowrap">${escapeHtml(entry.qty)}</td>
                 <td class="nowrap muted">${escapeHtml(entry.source)}</td>
                 <td class="num num-strong">${peso(entry.cost)}</td>
@@ -1723,7 +1840,7 @@
         const groceryRows = groceryHistory.map((entry) => `
             <tr>
                 <td class="nowrap muted">${formatWhen(entry.at)}</td>
-                <td><span class="cell-main">${escapeHtml(entry.item)}</span></td>
+                <td>${groceryItemCell(entry)}</td>
                 <td class="nowrap">${escapeHtml(entry.qty)}</td>
                 <td class="nowrap muted">${escapeHtml(entry.source)}</td>
                 <td class="num num-strong">${peso(entry.cost)}</td>
@@ -1982,6 +2099,9 @@
 
         view.dataset.page = route;
         view.innerHTML = PAGES[route]();
+        showGroceryPhotos();
+        groceryFab.hidden = route !== 'groceries';
+        if (route !== 'groceries') setGroceryFab(false);
 
         if (route === 'pos') {
             fitPOS();
@@ -2048,6 +2168,373 @@
         window.clearTimeout(toastTimer);
         toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2800);
     }
+
+    // ----------------------------------------------------------------------
+    // Inventory: stock in and stock out
+    // ----------------------------------------------------------------------
+
+    const stockDialog = document.getElementById('stock-dialog');
+    const stockForm = document.getElementById('stock-form');
+    const stockPreview = document.getElementById('stock-preview');
+    const STOCK_REASONS = {
+        in: ['Supplier delivery', 'Bought for the store', 'Repacked from big pack', 'Returned by customer', 'Count correction'],
+        out: ['Expired', 'Damaged', 'Used at home or in the store', 'Returned to supplier', 'Count correction']
+    };
+    let stockType = 'in';
+
+    function productsByName() {
+        return products.slice().sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function optionList(entries) {
+        return entries.map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('');
+    }
+
+    function openStockDialog(type) {
+        stockType = type === 'out' ? 'out' : 'in';
+        const isIn = stockType === 'in';
+        stockForm.reset();
+        document.getElementById('stock-dialog-title').textContent = isIn ? 'Stock in' : 'Stock out';
+        document.getElementById('stock-dialog-sub').textContent = isIn
+            ? 'Add items that arrived at the store.'
+            : 'Remove items that left without a sale. POS sales are already counted.';
+        document.getElementById('stock-submit').textContent = isIn ? 'Add stock' : 'Remove stock';
+        stockForm.elements.productId.innerHTML = `<option value="">Choose a product</option>${optionList(productsByName().map((product) => [
+            product.id,
+            `${product.name} (${product.stock} left)`
+        ]))}`;
+        stockForm.elements.note.innerHTML = optionList(STOCK_REASONS[stockType].map((reason) => [reason, reason]));
+        updateStockPreview();
+        stockDialog.showModal();
+        stockForm.elements.productId.focus();
+    }
+
+    // Checks the form. Returns { product, qty } when ready, or { problem }.
+    function readStockForm() {
+        const product = findProduct(stockForm.elements.productId.value);
+        const text = stockForm.elements.qty.value.replace(/[\s,]/g, '');
+        if (!product) return { problem: 'Choose a product first.', empty: true };
+        if (!text) return { product, problem: `${product.stock} ${unitLabel(product.unit, product.stock)} on hand now.`, empty: true };
+        const qty = Number(text);
+        if (!/^\d+$/.test(text) || qty < 1 || qty > 99999) return { product, problem: 'Enter a whole number from 1 to 99,999.' };
+        if (stockType === 'out' && qty > product.stock) {
+            return { product, problem: `Only ${product.stock} ${unitLabel(product.unit, product.stock)} on hand, so you cannot remove ${qty}.` };
+        }
+        return { product, qty };
+    }
+
+    function updateStockPreview() {
+        const { product, qty, problem, empty } = readStockForm();
+        const after = qty ? product.stock + (stockType === 'in' ? qty : -qty) : 0;
+        stockPreview.textContent = problem || `On hand: ${product.stock} \u2192 ${after} ${unitLabel(product.unit, after)}`;
+        stockPreview.classList.toggle('is-warn', Boolean(problem) && !empty);
+    }
+
+    function submitStock() {
+        // Another tab may have sold something since this page was opened.
+        loadRecords();
+        const { product, qty, problem } = readStockForm();
+        if (problem) {
+            stockPreview.textContent = product && !stockForm.elements.qty.value.trim() ? 'Enter how many.' : problem;
+            stockPreview.classList.add('is-warn');
+            (product ? stockForm.elements.qty : stockForm.elements.productId).focus();
+            return;
+        }
+        const isIn = stockType === 'in';
+        product.stock += isIn ? qty : -qty;
+        stockMovements.push({ at: new Date().toISOString(), productId: product.id, type: stockType, qty, note: stockForm.elements.note.value });
+        const saved = saveRecords();
+        stockDialog.close();
+        render();
+        toast(saved
+            ? `${isIn ? 'Added' : 'Removed'} ${qty} ${unitLabel(product.unit, qty)} of ${product.name}. ${product.stock} on hand.`
+            : 'Stock changed, but this browser could not save it.');
+    }
+
+    stockForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitStock();
+    });
+    stockForm.addEventListener('input', updateStockPreview);
+
+    // ----------------------------------------------------------------------
+    // Grocery photos: kept in IndexedDB, because localStorage is too small
+    // ----------------------------------------------------------------------
+
+    const photoUrls = new Map();
+
+    function photoStore(mode, run) {
+        return new Promise((resolve, reject) => {
+            const opening = window.indexedDB.open('sarimi-photos', 1);
+            opening.onupgradeneeded = () => opening.result.createObjectStore('photos');
+            opening.onerror = () => reject(opening.error);
+            opening.onsuccess = () => {
+                const db = opening.result;
+                const transaction = db.transaction('photos', mode);
+                const request = run(transaction.objectStore('photos'));
+                transaction.oncomplete = () => { db.close(); resolve(request.result); };
+                transaction.onabort = () => { db.close(); reject(transaction.error); };
+            };
+        });
+    }
+
+    async function getPhotoUrl(id) {
+        if (!photoUrls.has(id)) {
+            const blob = await photoStore('readonly', (store) => store.get(id));
+            if (!blob) return '';
+            if (!photoUrls.has(id)) photoUrls.set(id, URL.createObjectURL(blob));
+        }
+        return photoUrls.get(id);
+    }
+
+    function showGroceryPhotos() {
+        view.querySelectorAll('[data-photo-id]').forEach(async (img) => {
+            const url = await getPhotoUrl(img.dataset.photoId).catch(() => '');
+            if (url) img.src = url;
+            else img.closest('.photo-thumb')?.remove();
+        });
+    }
+
+    async function viewPhoto(id) {
+        const url = await getPhotoUrl(id).catch(() => '');
+        if (!url) {
+            toast('That photo could not be opened.');
+            return;
+        }
+        document.getElementById('photo-full').src = url;
+        document.getElementById('photo-dialog').showModal();
+    }
+
+    // Shrinks a camera frame or picture so it stays light but readable.
+    function shrinkImage(source, width, height) {
+        const scale = Math.min(1, 1400 / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+        return new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No image'))), 'image/jpeg', 0.8);
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // Groceries: the add button and its form
+    // ----------------------------------------------------------------------
+
+    const groceryFab = document.getElementById('grocery-fab');
+    const groceryFabButton = document.getElementById('grocery-fab-button');
+    const groceryDialog = document.getElementById('grocery-dialog');
+    const groceryForm = document.getElementById('grocery-form');
+    const groceryVideo = document.getElementById('grocery-video');
+    const groceryPreview = document.getElementById('grocery-preview');
+    const groceryNote = document.getElementById('grocery-photo-note');
+    const groceryError = document.getElementById('grocery-error');
+    const groceryFile = document.getElementById('grocery-file');
+
+    let groceryPhoto = null;
+    let cameraStream = null;
+    let cameraRequest = 0;
+
+    function setGroceryFab(open) {
+        groceryFab.classList.toggle('is-open', open);
+        groceryFabButton.setAttribute('aria-expanded', String(open));
+        groceryFabButton.setAttribute('aria-label', open ? 'Close the add menu' : 'Add a grocery');
+    }
+
+    function stopCamera() {
+        cameraRequest += 1;
+        if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+        groceryVideo.srcObject = null;
+    }
+
+    // Shows one of: 'none', 'camera', 'photo', or 'note' (with a message).
+    function showPhotoState(mode, note = '') {
+        document.getElementById('grocery-photo-box').hidden = mode === 'none';
+        groceryVideo.hidden = mode !== 'camera';
+        groceryPreview.hidden = mode !== 'photo';
+        groceryNote.hidden = mode !== 'note';
+        groceryNote.textContent = note;
+        document.getElementById('grocery-snap').hidden = mode !== 'camera';
+        document.getElementById('grocery-retake').hidden = mode === 'camera';
+        document.getElementById('grocery-remove-photo').hidden = mode !== 'photo';
+    }
+
+    function setGroceryPhoto(blob) {
+        if (groceryPreview.src) URL.revokeObjectURL(groceryPreview.src);
+        groceryPhoto = blob;
+        if (blob) groceryPreview.src = URL.createObjectURL(blob);
+        else groceryPreview.removeAttribute('src');
+    }
+
+    function openGroceryDialog(mode) {
+        groceryForm.reset();
+        groceryError.textContent = '';
+        setGroceryPhoto(null);
+        document.getElementById('grocery-products').innerHTML = productsByName()
+            .map((product) => `<option value="${escapeHtml(product.name)}"></option>`).join('');
+        document.getElementById('grocery-dialog-sub').textContent = mode === 'type'
+            ? 'Record something you bought for the store.'
+            : 'The photo is kept with this grocery. Type the details below.';
+        syncGroceryProduct();
+        showPhotoState('none');
+        groceryDialog.showModal();
+        // With a photo, stay off the text box so a phone keyboard does not cover the camera.
+        if (mode === 'type') document.getElementById('grocery-item').focus();
+    }
+
+    async function startCamera() {
+        stopCamera();
+        const request = cameraRequest;
+        setGroceryPhoto(null);
+        showPhotoState('note', 'Opening the camera...');
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment', width: { ideal: 1600 } },
+                audio: false
+            });
+            if (request !== cameraRequest || !groceryDialog.open) {
+                stream.getTracks().forEach((track) => track.stop());
+                return;
+            }
+            cameraStream = stream;
+            groceryVideo.srcObject = stream;
+            showPhotoState('camera');
+        } catch (error) {
+            if (request !== cameraRequest) return;
+            showPhotoState('note', error && error.name === 'NotAllowedError'
+                ? 'The camera is blocked. Allow it in your browser, or choose a picture instead.'
+                : 'No camera could be opened here. Choose a picture instead.');
+        }
+    }
+
+    async function snapPhoto() {
+        const { videoWidth, videoHeight } = groceryVideo;
+        if (!videoWidth) return;
+        try {
+            const blob = await shrinkImage(groceryVideo, videoWidth, videoHeight);
+            stopCamera();
+            setGroceryPhoto(blob);
+            showPhotoState('photo');
+        } catch {
+            stopCamera();
+            showPhotoState('note', 'That photo did not work. Try again, or choose a picture.');
+        }
+    }
+
+    async function useGroceryFile(file) {
+        if (!file) return;
+        if (!groceryDialog.open) openGroceryDialog('picture');
+        stopCamera();
+        const request = cameraRequest;
+        setGroceryPhoto(null);
+        showPhotoState('note', 'Opening the picture...');
+        try {
+            const image = await createImageBitmap(file);
+            const blob = await shrinkImage(image, image.width, image.height);
+            image.close();
+            if (request !== cameraRequest) return;
+            setGroceryPhoto(blob);
+            showPhotoState('photo');
+        } catch {
+            if (request !== cameraRequest) return;
+            showPhotoState('note', 'That file could not be opened as a picture. Try a JPG or PNG.');
+        }
+    }
+
+    function groceryProduct() {
+        const name = groceryForm.elements.itemName.value.trim().toLowerCase();
+        return products.find((product) => product.name.toLowerCase() === name);
+    }
+
+    // When the name matches a product, use its unit and offer to add stock.
+    function syncGroceryProduct() {
+        const product = groceryProduct();
+        const unit = groceryForm.elements.unit;
+        document.getElementById('grocery-stock-row').hidden = !product;
+        if (product) unit.value = product.unit;
+        unit.disabled = Boolean(product);
+    }
+
+    async function submitGrocery() {
+        const fields = groceryForm.elements;
+        const fail = (message, field) => {
+            groceryError.textContent = message;
+            field.focus();
+        };
+
+        const item = fields.itemName.value.trim();
+        const qty = Number(fields.qty.value.replace(/[\s,]/g, '') || NaN);
+        const cost = parsePrice(fields.cost.value, 'cost');
+        const product = groceryProduct();
+        const addStock = Boolean(product) && fields.addStock.checked;
+        const unit = product ? product.unit : fields.unit.value;
+        const source = fields.source.value;
+
+        if (!item) return fail('Type what you bought.', fields.itemName);
+        if (!(qty > 0 && qty <= 99999)) return fail('Enter how many you bought.', fields.qty);
+        if (addStock && !Number.isInteger(qty)) return fail('Use a whole number so it can be added to Inventory.', fields.qty);
+        if (cost === null) return fail('Enter the total cost.', fields.cost);
+
+        const submit = document.getElementById('grocery-submit');
+        if (submit.disabled) return undefined;
+        submit.disabled = true;
+        groceryError.textContent = '';
+
+        const at = new Date().toISOString();
+        const entry = { at, item, qty: `${wholeNumber(qty)} ${unitLabel(unit, qty)}`, source, cost };
+        let photoFailed = false;
+        if (groceryPhoto) {
+            const photo = groceryPhoto;
+            const photoId = `g${Date.now()}`;
+            try {
+                await photoStore('readwrite', (store) => store.put(photo, photoId));
+                entry.photoId = photoId;
+            } catch {
+                photoFailed = true;
+            }
+        }
+
+        loadRecords();
+        groceryHistory.unshift(entry);
+        if (addStock) {
+            product.stock += qty;
+            stockMovements.push({ at, productId: product.id, type: 'in', qty, note: `Bought from ${source}` });
+        }
+        const saved = saveRecords();
+        submit.disabled = false;
+        groceryDialog.close();
+        render();
+        if (!saved) toast('Added, but this browser could not save it.');
+        else if (photoFailed) toast(`${item} was saved, but the photo could not be kept.`);
+        else toast(addStock ? `${item} saved. Inventory now has ${product.stock}.` : `${item} saved to today's groceries.`);
+        return undefined;
+    }
+
+    groceryForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitGrocery();
+    });
+    groceryForm.elements.itemName.addEventListener('input', syncGroceryProduct);
+    groceryDialog.addEventListener('close', () => {
+        stopCamera();
+        setGroceryPhoto(null);
+    });
+    groceryFile.addEventListener('change', () => {
+        const file = groceryFile.files[0];
+        groceryFile.value = '';
+        useGroceryFile(file);
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!groceryFab.contains(event.target)) setGroceryFab(false);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && groceryFab.classList.contains('is-open')) {
+            setGroceryFab(false);
+            groceryFabButton.focus();
+        }
+    });
 
     // ----------------------------------------------------------------------
     // Account: GCash QR code
@@ -2226,6 +2713,17 @@
     // Event handlers
     // ----------------------------------------------------------------------
 
+    view.addEventListener('dblclick', (event) => {
+        const button = event.target.closest('.price-cell')?.querySelector('.price-edit');
+        if (button) startPriceEdit(button);
+    });
+
+    // Enter or Space on a focused amount also opens it (a keyboard click has no click count).
+    view.addEventListener('click', (event) => {
+        const button = event.target.closest('.price-edit');
+        if (button && event.detail === 0) startPriceEdit(button);
+    });
+
     document.addEventListener('click', (event) => {
         const target = event.target.closest('[data-action]');
         if (!target) return;
@@ -2302,6 +2800,40 @@
             case 'close-product-dialog':
                 if (dialogEl) dialogEl.close();
                 break;
+            case 'open-stock-dialog':
+                openStockDialog(target.dataset.type);
+                break;
+            case 'close-dialog':
+                target.closest('dialog').close();
+                break;
+            case 'toggle-grocery-fab':
+                setGroceryFab(!groceryFab.classList.contains('is-open'));
+                break;
+            case 'grocery-add':
+                setGroceryFab(false);
+                if (target.dataset.mode === 'picture') {
+                    groceryFile.click();
+                } else {
+                    openGroceryDialog(target.dataset.mode);
+                    if (target.dataset.mode === 'camera') startCamera();
+                }
+                break;
+            case 'grocery-camera':
+                startCamera();
+                break;
+            case 'grocery-snap':
+                snapPhoto();
+                break;
+            case 'grocery-pick':
+                groceryFile.click();
+                break;
+            case 'grocery-remove-photo':
+                setGroceryPhoto(null);
+                showPhotoState('note', 'No photo added.');
+                break;
+            case 'view-photo':
+                viewPhoto(target.dataset.id);
+                break;
             case 'draft':
                 toast(target.dataset.message || 'Draft layout: this button is not wired up yet.');
                 break;
@@ -2371,7 +2903,8 @@
             if (state.route === 'account') render();
             return;
         }
-        if (event.key === STORE_DATA_KEY || event.key === null) {
+        if (event.key === STORE_DATA_KEY || event.key === PRICES_KEY || event.key === null) {
+            loadPrices();
             loadRecords();
             render();
             return;
@@ -2391,6 +2924,7 @@
         });
     }
 
+    loadPrices();
     loadRecords();
     state.route = routeFromHash();
     window.addEventListener('hashchange', handleRouteChange);

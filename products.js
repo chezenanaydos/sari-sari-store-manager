@@ -6,6 +6,10 @@
    price    what the customer pays
    cost     what the store paid
    stock    starting count only; after the first sale the app keeps its own
+
+   A price or cost edited on the Products page is saved in the browser and is
+   used there instead of the one below.
+
    reorder  stock level that triggers the low stock alert
    demand   'top', 'favorite', or 'regular'
    ========================================================================== */
