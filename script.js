@@ -1,7 +1,7 @@
 /* ==========================================================================
    Sarimi - draft front end
-   Layout-only prototype. Everything below runs in the browser with sample
-   data. Nothing is saved yet; refreshing the page resets the draft.
+   Starts with sample data. Completing a sale in POS updates stock, finance,
+   utang, groceries, and history, and saves them in this browser.
    ========================================================================== */
 
 (() => {
@@ -11,35 +11,10 @@
     // Sample data (placeholder values for checking the layout)
     // ----------------------------------------------------------------------
 
-    const CATEGORIES = [
-        'Beverages',
-        'Canned & Dairy',
-        'Condiments',
-        'Fresh Goods',
-        'Household',
-        'Instant Noodles',
-        'Personal Care',
-        'Snacks'
-    ];
+    // CATEGORIES and products come from products.js.
 
-    const products = [
-        { id: 'p1', name: 'Lucky Me Pancit Canton Original 60g', category: 'Instant Noodles', unit: 'pack', price: 17.00, cost: 14.50, stock: 48, reorder: 12, barcode: 'ZS-0001', image: 'images/p1-pancit-canton.svg', demand: 'top' },
-        { id: 'p2', name: 'Kopiko 3-in-1 Coffee 20g', category: 'Beverages', unit: 'sachet', price: 8.00, cost: 6.50, stock: 72, reorder: 20, barcode: 'ZS-0002', image: 'images/p2-kopiko-coffee.svg', demand: 'top' },
-        { id: 'p3', name: 'Coca-Cola Mismo 300ml', category: 'Beverages', unit: 'bottle', price: 22.00, cost: 18.50, stock: 24, reorder: 12, barcode: 'ZS-0003', image: 'images/p3-coca-cola-mismo.svg', demand: 'favorite' },
-        { id: 'p4', name: 'Piattos Cheese 40g', category: 'Snacks', unit: 'pack', price: 17.00, cost: 13.75, stock: 36, reorder: 10, barcode: 'ZS-0004', image: 'images/p4-piattos-cheese.svg', demand: 'favorite' },
-        { id: 'p5', name: 'Tide Bar Original 125g', category: 'Household', unit: 'bar', price: 9.50, cost: 7.75, stock: 60, reorder: 15, barcode: 'ZS-0005', image: 'images/p5-tide-bar.svg', demand: 'regular' },
-        { id: 'p6', name: 'Safeguard Pure White 60g', category: 'Personal Care', unit: 'bar', price: 42.00, cost: 36.00, stock: 14, reorder: 6, barcode: 'ZS-0006', image: 'images/p6-safeguard-soap.svg', demand: 'regular' },
-        { id: 'p7', name: 'Angel Evaporada 370ml', category: 'Canned & Dairy', unit: 'can', price: 38.00, cost: 32.50, stock: 8, reorder: 12, barcode: 'ZS-0007', image: 'images/p7-angel-evaporada.svg', demand: 'regular' },
-        { id: 'p8', name: 'Datu Puti Soy Sauce 385ml', category: 'Condiments', unit: 'bottle', price: 24.00, cost: 19.50, stock: 4, reorder: 8, barcode: 'ZS-0008', image: 'images/p8-datu-puti-soy-sauce.svg', demand: 'regular' },
-        { id: 'p9', name: 'Bear Brand Powdered Milk 33g', category: 'Beverages', unit: 'sachet', price: 13.00, cost: 10.50, stock: 0, reorder: 24, barcode: 'ZS-0009', image: 'images/p9-bear-brand-milk.svg', demand: 'favorite' },
-        { id: 'p10', name: 'SkyFlakes Crackers 25g', category: 'Snacks', unit: 'pack', price: 8.50, cost: 6.75, stock: 50, reorder: 15, barcode: 'ZS-0010', image: 'images/p10-skyflakes-crackers.svg', demand: 'top' },
-        { id: 'p11', name: 'Downy Sunrise Fresh 27ml', category: 'Household', unit: 'sachet', price: 9.00, cost: 7.25, stock: 80, reorder: 24, barcode: 'ZS-0011', image: 'images/p11-downy-sachet.svg', demand: 'favorite' },
-        { id: 'p12', name: 'Egg, Medium', category: 'Fresh Goods', unit: 'piece', price: 9.00, cost: 7.50, stock: 42, reorder: 30, barcode: 'ZS-0012', image: 'images/p12-egg-medium.svg', demand: 'favorite' },
-        { id: 'p13', name: 'Surf Cherry Blossom 65g', category: 'Household', unit: 'sachet', price: 8.00, cost: 6.25, stock: 10, reorder: 20, barcode: 'ZS-0013', image: 'images/p13-surf-cherry-blossom.svg', demand: 'regular' }
-    ];
-
-    // Sales already made today, oldest first.
-    const transactions = [
+    // Sample sales, oldest first. They count as today's until the first real sale is saved.
+    const sampleTransactions = [
         { id: 'ZS-1001', time: '7:42 AM', payment: 'Cash', items: [{ productId: 'p1', qty: 2 }, { productId: 'p2', qty: 1 }] },
         { id: 'ZS-1002', time: '8:05 AM', payment: 'GCash', items: [{ productId: 'p3', qty: 1 }, { productId: 'p4', qty: 1 }] },
         { id: 'ZS-1003', time: '8:21 AM', payment: 'Cash', items: [{ productId: 'p10', qty: 2 }, { productId: 'p2', qty: 2 }] },
@@ -54,28 +29,28 @@
         { id: 'ZS-1012', time: '12:14 PM', payment: 'GCash', items: [{ productId: 'p3', qty: 1 }, { productId: 'p6', qty: 1 }] }
     ];
 
-    const expenses = [
+    const sampleExpenses = [
         { description: 'Transportation to palengke', category: 'Transport', amount: 30.00 },
         { description: 'Plastic bags and packaging', category: 'Supplies', amount: 25.00 },
         { description: 'Ice for the cooler', category: 'Store supplies', amount: 20.00 }
     ];
 
-    const utangCustomers = [
-        { name: 'Aling Nena', lastPurchase: 'Today, 9:03 AM', balance: 155.00 },
-        { name: 'Mang Tony', lastPurchase: 'Today, 11:28 AM', balance: 219.50 },
-        { name: 'Kuya Jomar', lastPurchase: 'Yesterday', balance: 85.00 }
+    const sampleUtangCustomers = [
+        { name: 'Aling Nena', time: '9:03 AM', balance: 155.00 },
+        { name: 'Mang Tony', time: '11:28 AM', balance: 219.50 },
+        { name: 'Kuya Jomar', daysAgo: 1, time: '4:15 PM', balance: 85.00 }
     ];
 
     // Sample grocery runs for the History layout.
-    const groceryHistory = [
-        { when: 'Today, 6:20 AM', item: 'Cooking oil 1L', qty: '4 bottles', source: 'Palengke', cost: 260.00 },
-        { when: 'Today, 6:20 AM', item: 'White sugar 1kg', qty: '5 packs', source: 'Palengke', cost: 375.00 },
-        { when: 'Yesterday, 5:40 PM', item: 'Eggs, medium', qty: '60 pieces', source: 'Supplier', cost: 420.00 },
-        { when: 'Yesterday, 5:40 PM', item: 'Coffee and shampoo sachets', qty: '1 box', source: 'Wholesaler', cost: 860.00 },
-        { when: 'Dec 14, 7:10 AM', item: 'Plastic bags, assorted', qty: '3 packs', source: 'Palengke', cost: 180.00 }
+    const sampleGroceryHistory = [
+        { time: '6:20 AM', item: 'Cooking oil 1L', qty: '4 bottles', source: 'Palengke', cost: 260.00 },
+        { time: '6:20 AM', item: 'White sugar 1kg', qty: '5 packs', source: 'Palengke', cost: 375.00 },
+        { daysAgo: 1, time: '5:40 PM', item: 'Eggs, medium', qty: '60 pieces', source: 'Supplier', cost: 420.00 },
+        { daysAgo: 1, time: '5:40 PM', item: 'Coffee and shampoo sachets', qty: '1 box', source: 'Wholesaler', cost: 860.00 },
+        { daysAgo: 12, time: '7:10 AM', item: 'Plastic bags, assorted', qty: '3 packs', source: 'Palengke', cost: 180.00 }
     ];
 
-    const stockMovements = [
+    const sampleStockMovements = [
         { time: '7:10 AM', productId: 'p9', type: 'out', qty: 6, note: 'Expired stock pulled out' },
         { time: '7:15 AM', productId: 'p1', type: 'in', qty: 24, note: 'Supplier delivery' },
         { time: '7:20 AM', productId: 'p2', type: 'in', qty: 50, note: 'Supplier delivery' },
@@ -86,6 +61,7 @@
     const GCASH_QR_KEY = 'zen-store-gcash-qr';
     const HISTORY_LAYOUT_KEY = 'zen-store-history-layout';
     const THEME_KEY = 'zen-store-theme';
+    const STORE_DATA_KEY = 'zen-store-data';
 
     // ----------------------------------------------------------------------
     // Small helpers
@@ -216,22 +192,168 @@
         }
     }
 
+    function roundMoney(value) {
+        return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+    }
+
+    // ----------------------------------------------------------------------
+    // Dates
+    // ----------------------------------------------------------------------
+
+    function isSameDay(a, b) {
+        return a.getFullYear() === b.getFullYear()
+            && a.getMonth() === b.getMonth()
+            && a.getDate() === b.getDate();
+    }
+
+    function isToday(at) {
+        return isSameDay(new Date(at), new Date());
+    }
+
+    function formatTime(at) {
+        return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function formatWhen(at) {
+        const date = new Date(at);
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        let day = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        if (isToday(at)) day = 'Today';
+        else if (isSameDay(date, yesterday)) day = 'Yesterday';
+        return `${day}, ${formatTime(at)}`;
+    }
+
+    // Only the time for today's records, the day as well for older ones.
+    function formatRecent(at) {
+        return isToday(at) ? formatTime(at) : formatWhen(at);
+    }
+
+    // ----------------------------------------------------------------------
+    // Store records: one shared set that every page reads from
+    // ----------------------------------------------------------------------
+
+    const startingStock = new Map(products.map((product) => [product.id, product.stock]));
+
+    let transactions = [];
+    let expenses = [];
+    let utangCustomers = [];
+    let groceryHistory = [];
+    let stockMovements = [];
+
+    // Turns "9:03 AM" into a full date. Never later than now.
+    function sampleDate({ daysAgo = 0, time = '6:30 AM' }) {
+        const [, hour, minute, half] = time.match(/^(\d+):(\d+) (AM|PM)$/);
+        const date = new Date();
+        date.setDate(date.getDate() - daysAgo);
+        date.setHours((Number(hour) % 12) + (half === 'PM' ? 12 : 0), Number(minute), 0, 0);
+        return new Date(Math.min(date.getTime(), Date.now())).toISOString();
+    }
+
+    function useSampleRecords() {
+        const dated = (entry) => ({ ...entry, at: sampleDate(entry) });
+
+        products.forEach((product) => { product.stock = startingStock.get(product.id); });
+        transactions = sampleTransactions.map((sale) => {
+            const items = sale.items.map((item) => {
+                const { price, cost } = findProduct(item.productId);
+                return { ...item, price, cost };
+            });
+            const total = roundMoney(items.reduce((sum, item) => sum + item.price * item.qty, 0));
+            return { ...dated(sale), items, utang: sale.payment === 'Utang' ? total : 0 };
+        });
+        expenses = sampleExpenses.map(dated);
+        utangCustomers = sampleUtangCustomers.map(dated);
+        groceryHistory = sampleGroceryHistory.map(dated);
+        stockMovements = sampleStockMovements.map(dated);
+    }
+
+    function loadRecords() {
+        let saved = null;
+        try {
+            saved = JSON.parse(window.localStorage.getItem(STORE_DATA_KEY));
+        } catch {
+            saved = null;
+        }
+
+        const lists = ['transactions', 'expenses', 'utangCustomers', 'groceryHistory', 'stockMovements'];
+        if (!saved || !saved.stock || !lists.every((name) => Array.isArray(saved[name]))) {
+            useSampleRecords();
+            return;
+        }
+
+        products.forEach((product) => {
+            const stock = saved.stock[product.id];
+            product.stock = Number.isFinite(stock) ? stock : startingStock.get(product.id);
+        });
+        ({ transactions, expenses, utangCustomers, groceryHistory, stockMovements } = saved);
+    }
+
+    function saveRecords() {
+        try {
+            window.localStorage.setItem(STORE_DATA_KEY, JSON.stringify({
+                stock: Object.fromEntries(products.map((product) => [product.id, product.stock])),
+                transactions,
+                expenses,
+                utangCustomers,
+                groceryHistory,
+                stockMovements
+            }));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    function nextReceiptId() {
+        const last = transactions.reduce((max, sale) => Math.max(max, Number(sale.id.replace(/\D/g, '')) || 0), 1000);
+        return `ZS-${last + 1}`;
+    }
+
+    // Records one finished sale everywhere it matters.
+    function recordSale({ cart, payment, customer = '', utang = 0 }) {
+        const at = new Date().toISOString();
+        const id = nextReceiptId();
+
+        // Prices are kept with the sale, so later price changes do not alter old receipts.
+        const items = cart.map(({ productId, qty }) => {
+            const { price, cost } = findProduct(productId);
+            return { productId, qty, price, cost };
+        });
+        const sale = { id, at, payment, items, utang };
+        if (customer) sale.customer = customer;
+        transactions.push(sale);
+
+        items.forEach(({ productId, qty }) => {
+            findProduct(productId).stock -= qty;
+            stockMovements.push({ at, productId, type: 'out', qty, note: `Sale ${id}` });
+        });
+
+        if (utang > 0) {
+            const known = utangCustomers.find((entry) => entry.name.toLowerCase() === customer.toLowerCase());
+            if (known) {
+                known.balance = roundMoney(known.balance + utang);
+                known.at = at;
+                sale.customer = known.name;
+            } else {
+                utangCustomers.push({ name: customer, at, balance: utang });
+            }
+        }
+
+        return { sale, saved: saveRecords() };
+    }
+
     // ----------------------------------------------------------------------
     // Derived numbers for today (kept in one place so pages agree)
     // ----------------------------------------------------------------------
 
     function transactionTotal(transaction) {
-        return transaction.items.reduce((sum, item) => {
-            const product = findProduct(item.productId);
-            return sum + (product ? product.price * item.qty : 0);
-        }, 0);
+        return roundMoney(transaction.items.reduce((sum, item) => sum + item.price * item.qty, 0));
     }
 
     function transactionCost(transaction) {
-        return transaction.items.reduce((sum, item) => {
-            const product = findProduct(item.productId);
-            return sum + (product ? product.cost * item.qty : 0);
-        }, 0);
+        return roundMoney(transaction.items.reduce((sum, item) => sum + item.cost * item.qty, 0));
     }
 
     function getTodaySummary() {
@@ -239,25 +361,35 @@
         const byCategory = {};
         let sales = 0;
         let cogs = 0;
+        const todaySales = transactions.filter((transaction) => isToday(transaction.at));
+        const todayExpenses = expenses.filter((expense) => isToday(expense.at));
 
-        transactions.forEach((transaction) => {
+        todaySales.forEach((transaction) => {
             const total = transactionTotal(transaction);
             sales += total;
             cogs += transactionCost(transaction);
-            byPayment[transaction.payment] = (byPayment[transaction.payment] || 0) + total;
+            if (transaction.payment === 'Utang') {
+                // The part paid right away counts as cash.
+                byPayment.Utang += transaction.utang;
+                byPayment.Cash += total - transaction.utang;
+            } else {
+                byPayment[transaction.payment] += total;
+            }
 
             transaction.items.forEach((item) => {
                 const product = findProduct(item.productId);
                 if (!product) return;
-                byCategory[product.category] = (byCategory[product.category] || 0) + product.price * item.qty;
+                byCategory[product.category] = (byCategory[product.category] || 0) + item.price * item.qty;
             });
         });
 
-        const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const expenseTotal = todayExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const utangTotal = utangCustomers.reduce((sum, customer) => sum + customer.balance, 0);
 
         return {
-            count: transactions.length,
+            count: todaySales.length,
+            todaySales,
+            todayExpenses,
             sales,
             cogs,
             expenseTotal,
@@ -275,7 +407,7 @@
     const state = {
         route: 'home',
         navMode: 'full',
-        pos: { query: '', cart: [], payment: 'Cash', tendered: '', utangName: '', utangAmount: '' },
+        pos: { query: '', cart: [], payment: 'Cash', tendered: '', utangName: '', utangAmount: '', lastSale: null },
         inventory: { query: '', status: 'all' },
         products: { query: '', category: 'All' },
         finance: { view: 'data' },
@@ -343,6 +475,162 @@
     // Pages
     // ----------------------------------------------------------------------
 
+    // ----------------------------------------------------------------------
+    // Home charts
+    // ----------------------------------------------------------------------
+
+    function hourLabel(hour) {
+        return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+    }
+
+    function shortPeso(value) {
+        return PESO + (value >= 1000 ? `${(value / 1000).toFixed(1)}k` : Math.round(value));
+    }
+
+    function chartCard(title, sub, body, link = '') {
+        return `
+            <section class="card chart-card" aria-label="${title}">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">${title}</h2>
+                        <p class="card-sub">${sub}</p>
+                    </div>
+                    ${link}
+                </div>
+                ${body}
+            </section>`;
+    }
+
+    function hourChart(summary) {
+        const title = 'Sales by hour';
+        if (summary.count === 0) {
+            return chartCard(title, 'When customers buy during the day.', '<div class="empty-state">Bars appear here after today\'s first sale.</div>');
+        }
+
+        const hours = Array.from({ length: 24 }, () => ({ total: 0, count: 0 }));
+        summary.todaySales.forEach((sale) => {
+            const slot = hours[new Date(sale.at).getHours()];
+            slot.total += transactionTotal(sale);
+            slot.count += 1;
+        });
+
+        const used = hours.map((slot, hour) => (slot.count > 0 ? hour : -1)).filter((hour) => hour >= 0);
+        // Always show at least eight hours, so one sale is not one giant bar.
+        let first = used[0];
+        const last = Math.min(23, Math.max(used[used.length - 1], first + 7));
+        first = Math.min(first, last - 7);
+
+        const peak = hours.reduce((best, slot, hour) => (slot.total > hours[best].total ? hour : best), used[0]);
+        const columns = [];
+        for (let hour = first; hour <= last; hour += 1) {
+            const { total, count } = hours[hour];
+            const height = (total / hours[peak].total) * 100;
+            columns.push(`
+                <div class="hour-col" title="${hourLabel(hour)}: ${peso(total)}, ${count} ${count === 1 ? 'sale' : 'sales'}">
+                    <div class="hour-plot">
+                        <span class="hour-value">${count > 0 ? shortPeso(total) : ''}</span>
+                        <div class="hour-bar ${hour === peak ? 'is-peak' : ''}" style="height: ${count > 0 ? Math.max(height, 3).toFixed(1) : 0}%"></div>
+                    </div>
+                    <span class="hour-label">${hourLabel(hour).replace(' ', '<br>')}</span>
+                </div>`);
+        }
+
+        return chartCard(
+            title,
+            `Busiest at ${hourLabel(peak)}: ${peso(hours[peak].total)} from ${hours[peak].count} ${hours[peak].count === 1 ? 'sale' : 'sales'}.`,
+            `<div class="hour-chart">${columns.join('')}</div>`
+        );
+    }
+
+    function legendRow(name, amount, share, dotClass) {
+        return `
+            <div class="legend-row">
+                <span class="legend-dot ${dotClass}" aria-hidden="true"></span>
+                <span class="legend-name">${name}</span>
+                <span class="legend-value">${peso(amount)}<span class="bar-pct">${percent(share, 0)}</span></span>
+            </div>`;
+    }
+
+    function paymentChart(summary) {
+        const classes = { Cash: 'is-lime', GCash: 'is-yellow', Utang: 'is-amber' };
+        const parts = PAYMENT_METHODS.map((method) => ({
+            method,
+            amount: summary.byPayment[method],
+            share: summary.sales > 0 ? (summary.byPayment[method] / summary.sales) * 100 : 0
+        }));
+
+        let start = 0;
+        const rings = parts.filter((part) => part.share > 0).map(({ method, share }) => {
+            const gap = share < 100 ? 0.8 : 0;
+            const ring = `<circle class="donut-part ${classes[method]}" cx="60" cy="60" r="48" pathLength="100" stroke-dasharray="${Math.max(share - gap, 0.4).toFixed(2)} 100" stroke-dashoffset="${(-start).toFixed(2)}"/>`;
+            start += share;
+            return ring;
+        }).join('');
+
+        return chartCard('How customers paid', 'Each payment type\'s share of today\'s sales.', `
+            <div class="donut-layout">
+                <div class="donut">
+                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="donut-track" cx="60" cy="60" r="48"/>${rings}</svg>
+                    <div class="donut-center"><strong>${shortPeso(summary.sales)}</strong><span>today</span></div>
+                </div>
+                <div class="legend">${parts.map((part) => legendRow(part.method, part.amount, part.share, classes[part.method])).join('')}</div>
+            </div>`);
+    }
+
+    function bestSellersChart(summary) {
+        const sold = new Map();
+        summary.todaySales.forEach((sale) => sale.items.forEach((item) => {
+            sold.set(item.productId, (sold.get(item.productId) || 0) + item.qty);
+        }));
+        const top = [...sold]
+            .map(([id, qty]) => ({ product: findProduct(id), qty }))
+            .filter((entry) => entry.product)
+            .sort((a, b) => b.qty - a.qty)
+            .slice(0, 5);
+
+        const rows = top.map(({ product, qty }) => `
+            <div class="seller-row">
+                <img class="product-thumb" src="${product.image}" alt="" width="40" height="40">
+                <div class="bar-row">
+                    <div class="bar-top">
+                        <span class="bar-name">${escapeHtml(product.name)}</span>
+                        <span class="bar-value">${qty} sold</span>
+                    </div>
+                    <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width: ${((qty / top[0].qty) * 100).toFixed(1)}%"></div></div>
+                </div>
+            </div>`).join('');
+
+        return chartCard('Best sellers today', 'The items customers bought most.', rows
+            ? `<div class="bar-list">${rows}</div>`
+            : '<div class="empty-state">Your top items appear here after today\'s first sale.</div>');
+    }
+
+    function moneySplitChart(summary) {
+        const { sales, cogs, expenseTotal, netIncome } = summary;
+        const whole = Math.max(sales, cogs + expenseTotal);
+        const share = (amount) => (whole > 0 ? (amount / whole) * 100 : 0);
+        const ofSales = (amount) => (sales > 0 ? (amount / sales) * 100 : 0);
+        const profit = Math.max(netIncome, 0);
+
+        let sub = 'What is left after paying for stock and expenses.';
+        if (netIncome < 0) sub = `Costs are ${peso(-netIncome)} more than sales so far today.`;
+        else if (sales > 0) sub = `You keep about ${peso(ofSales(profit))} of every ${peso(100)} sold.`;
+
+        const segment = (amount, className) => (amount > 0
+            ? `<div class="split-part ${className}" style="width: ${share(amount).toFixed(2)}%"></div>`
+            : '');
+
+        return chartCard('Where today\'s sales go', sub, `
+            <div class="split-bar" aria-hidden="true">
+                ${segment(cogs, 'is-cost')}${segment(expenseTotal, 'is-amber')}${segment(profit, 'is-lime')}
+            </div>
+            <div class="legend">
+                ${legendRow('Cost of items sold', cogs, ofSales(cogs), 'is-cost')}
+                ${legendRow('Store expenses', expenseTotal, ofSales(expenseTotal), 'is-amber')}
+                ${legendRow(netIncome < 0 ? 'Short by' : 'Left for you', Math.abs(netIncome), ofSales(Math.abs(netIncome)), netIncome < 0 ? 'is-red' : 'is-lime')}
+            </div>`, '<a class="card-link" href="#/finance">Open Finance &rarr;</a>');
+    }
+
     function renderHome() {
         const summary = getTodaySummary();
         const lowCount = products.filter((product) => stockStatus(product) === 'low').length;
@@ -350,7 +638,7 @@
         const restock = products
             .filter((product) => stockStatus(product) !== 'ok')
             .sort((a, b) => a.stock - b.stock);
-        const latest = transactions.slice().reverse().slice(0, 7);
+        const latest = summary.todaySales.slice().reverse().slice(0, 7);
 
         const recentRows = latest.map((transaction) => {
             const itemSummary = transaction.items
@@ -366,7 +654,7 @@
             return `
                 <tr>
                     <td class="nowrap"><span class="cell-main">${transaction.id}</span></td>
-                    <td class="nowrap muted">${transaction.time}</td>
+                    <td class="nowrap muted">${formatRecent(transaction.at)}</td>
                     <td><div class="txn-items">${itemsText}</div></td>
                     <td>${paymentBadge(transaction.payment)}${transaction.customer ? `<div class="cell-sub">${escapeHtml(transaction.customer)}</div>` : ''}</td>
                     <td class="num num-strong">${peso(transactionTotal(transaction))}</td>
@@ -377,9 +665,10 @@
             const status = stockStatus(product);
             return `
                 <div class="alert-item">
-                    <div>
+                    <div class="alert-info">
                         <div class="alert-name">${escapeHtml(product.name)}</div>
                         <div class="alert-meta">${escapeHtml(product.category)} &middot; reorder at ${product.reorder}</div>
+                        <div class="stock-level" aria-hidden="true"><div class="${status === 'out' ? 'is-out' : ''}" style="width: ${Math.min((product.stock / product.reorder) * 100, 100).toFixed(1)}%"></div></div>
                     </div>
                     <div class="alert-right">
                         <span class="alert-qty">${product.stock} ${unitLabel(product.unit, product.stock)} left</span>
@@ -395,6 +684,16 @@
                 ${statCard('Low stock', String(lowCount), `${outCount} ${outCount === 1 ? 'item' : 'items'} out of stock`, lowCount > 0 ? 'is-warn' : '')}
                 ${statCard('Utang to collect', peso(summary.utangTotal), `${utangCustomers.length} customers with a balance`)}
             </section>
+
+            <div class="grid-2 asymmetric stretch">
+                ${hourChart(summary)}
+                ${paymentChart(summary)}
+            </div>
+
+            <div class="grid-2 asymmetric stretch">
+                ${bestSellersChart(summary)}
+                ${moneySplitChart(summary)}
+            </div>
 
             <div class="grid-2 asymmetric">
                 <section class="card" aria-label="Recent transactions">
@@ -416,7 +715,7 @@
                                     <th class="num">Total</th>
                                 </tr>
                             </thead>
-                            <tbody>${recentRows}</tbody>
+                            <tbody>${recentRows || '<tr><td colspan="5"><div class="empty-state">No sales yet today.</div></td></tr>'}</tbody>
                         </table>
                     </div>
                 </section>
@@ -429,7 +728,7 @@
                         </div>
                         <span class="badge badge-low">${restock.length} to restock</span>
                     </div>
-                    <div class="alert-list">${alertRows}</div>
+                    <div class="alert-list">${alertRows || '<div class="empty-state">Everything is above its reorder level.</div>'}</div>
                     <p class="card-footnote"><a class="card-link" href="#/inventory">Go to Inventory &rarr;</a></p>
                 </section>
             </div>`;
@@ -474,12 +773,12 @@
     function cartTotal() {
         return state.pos.cart.reduce((sum, item) => {
             const product = findProduct(item.productId);
-            return sum + (product ? product.price * item.qty : 0);
+            return roundMoney(sum + (product ? product.price * item.qty : 0));
         }, 0);
     }
 
     function renderPOS() {
-        const { query, cart, payment, tendered, utangName, utangAmount } = state.pos;
+        const { query, cart, payment, tendered, utangName, utangAmount, lastSale } = state.pos;
         const { visibleProducts, productCards } = getPosCatalogView();
 
         const cartRows = cart.map((item) => {
@@ -618,7 +917,9 @@
 
                     ${cart.length > 0
                         ? `<div class="cart-list">${cartRows}</div>`
-                        : '<div class="empty-state">No items yet.<br>Tap a product to add it to this sale.</div>'}
+                        : `<div class="empty-state">${lastSale
+                            ? `<strong>Sale ${escapeHtml(lastSale.id)} recorded.</strong><br>${escapeHtml(lastSale.detail)}<br>Tap a product to start the next sale.`
+                            : 'No items yet.<br>Tap a product to add it to this sale.'}</div>`}
                     </div>
 
                     <div class="cart-side">
@@ -631,7 +932,7 @@
                     </div>
 
                     <button type="button" class="btn btn-primary btn-block" data-action="complete-sale" ${cart.length === 0 ? 'disabled' : ''}>Complete sale &middot; ${peso(total)}</button>
-                    <p class="pos-hint">Draft layout: completing a sale does not deduct stock or record income yet.</p>
+                    <p class="pos-hint">Completing a sale updates your stock, finance, utang, and history.</p>
                     </div>
                 </aside>
             </div>`;
@@ -830,12 +1131,13 @@
             <button type="button" class="chip ${status === key ? 'active' : ''}" data-action="set-inventory-status" data-status="${key}" aria-pressed="${status === key}">${label} (${counts[key]})</button>
         `).join('');
 
-        const movementRows = stockMovements.slice().reverse().map((movement) => {
+        const todayMovements = stockMovements.filter((movement) => isToday(movement.at));
+        const movementRows = todayMovements.slice().reverse().map((movement) => {
             const product = findProduct(movement.productId);
             const isIn = movement.type === 'in';
             return `
                 <tr>
-                    <td class="nowrap muted">${movement.time}</td>
+                    <td class="nowrap muted">${formatTime(movement.at)}</td>
                     <td>${product
                         ? `<div class="product-cell"><img class="product-thumb product-thumb-sm" src="${product.image}" alt="" width="32" height="32" loading="lazy"><span class="cell-main">${escapeHtml(product.name)}</span></div>`
                         : '<span class="cell-main">Unknown product</span>'}</td>
@@ -900,9 +1202,9 @@
                 <div class="card-head">
                     <div>
                         <h2 class="card-title">Recent stock movements</h2>
-                        <p class="card-sub">Deliveries, pull-outs, and adjustments recorded today.</p>
+                        <p class="card-sub">Sales, deliveries, and pull-outs recorded today.</p>
                     </div>
-                    <span class="badge badge-soft">${stockMovements.length} movements</span>
+                    <span class="badge badge-soft">${todayMovements.length} movements</span>
                 </div>
                 <div class="table-wrap">
                     <table class="data">
@@ -915,7 +1217,7 @@
                                 <th>Note</th>
                             </tr>
                         </thead>
-                        <tbody>${movementRows}</tbody>
+                        <tbody>${movementRows || '<tr><td colspan="5"><div class="empty-state">No stock movements yet today.</div></td></tr>'}</tbody>
                     </table>
                 </div>
             </section>`;
@@ -1052,7 +1354,7 @@
                     </div>`;
             }).join('');
 
-        const expenseRows = expenses.map((expense) => `
+        const expenseRows = summary.todayExpenses.map((expense) => `
             <tr>
                 <td class="cell-main">${escapeHtml(expense.description)}</td>
                 <td class="muted">${escapeHtml(expense.category)}</td>
@@ -1062,11 +1364,12 @@
         const utangRows = utangCustomers.map((customer) => `
             <tr>
                 <td class="cell-main">${escapeHtml(customer.name)}</td>
-                <td class="muted">${escapeHtml(customer.lastPurchase)}</td>
+                <td class="muted">${formatWhen(customer.at)}</td>
                 <td class="num"><span class="utang-balance">${peso(customer.balance)}</span></td>
             </tr>`).join('');
 
-        const avgExpense = expenses.length > 0 ? summary.expenseTotal / expenses.length : 0;
+        const expenseCount = summary.todayExpenses.length;
+        const avgExpense = expenseCount > 0 ? summary.expenseTotal / expenseCount : 0;
         const avgUtang = utangCustomers.length > 0 ? summary.utangTotal / utangCustomers.length : 0;
         const expenseShare = summary.sales > 0 ? (summary.expenseTotal / summary.sales) * 100 : null;
 
@@ -1075,7 +1378,7 @@
         if (view === 'costs') {
             content = `
                 <section class="stats-grid" aria-label="Today's cost summary">
-                    ${statCard('Operating expenses', peso(summary.expenseTotal), `${expenses.length} recorded today`)}
+                    ${statCard('Operating expenses', peso(summary.expenseTotal), `${expenseCount} recorded today`)}
                     ${statCard('Average expense', peso(avgExpense), 'Per recorded expense today')}
                     ${statCard('Share of gross sales', expenseShare === null ? DASH : percent(expenseShare), 'Expenses compared with sales today')}
                 </section>
@@ -1145,7 +1448,7 @@
                 <section class="stats-grid finance-stats" aria-label="Today's finance summary">
                     ${statCard('Gross sales', peso(summary.sales), `${summary.count} sales today`)}
                     ${statCard('Cost of goods sold', peso(summary.cogs), 'Cost of the items sold')}
-                    ${statCard('Operating expenses', peso(summary.expenseTotal), `${expenses.length} recorded today`)}
+                    ${statCard('Operating expenses', peso(summary.expenseTotal), `${expenseCount} recorded today`)}
                     ${statCard('Net income', peso(summary.netIncome), 'Sales minus costs and expenses', netClass)}
                     ${statCard('Utang to collect', peso(summary.utangTotal), `${utangCustomers.length} customers with a balance`, 'is-warn')}
                 </section>
@@ -1259,11 +1562,11 @@
                 </tr>`;
         }).join('');
 
-        const todayRuns = groceryHistory.filter((entry) => entry.when.startsWith('Today'));
+        const todayRuns = groceryHistory.filter((entry) => isToday(entry.at));
         const todayRunSpend = todayRuns.reduce((sum, entry) => sum + entry.cost, 0);
         const runRows = todayRuns.map((entry) => `
             <tr>
-                <td class="nowrap muted">${escapeHtml(entry.when)}</td>
+                <td class="nowrap muted">${formatWhen(entry.at)}</td>
                 <td><span class="cell-main">${escapeHtml(entry.item)}</span></td>
                 <td class="nowrap">${escapeHtml(entry.qty)}</td>
                 <td class="nowrap muted">${escapeHtml(entry.source)}</td>
@@ -1410,7 +1713,7 @@
         const salesRows = transactions.slice().reverse().map((transaction) => `
             <tr>
                 <td class="nowrap"><span class="cell-main">${transaction.id}</span></td>
-                <td class="nowrap muted">${transaction.time}</td>
+                <td class="nowrap muted">${formatRecent(transaction.at)}</td>
                 <td>${transaction.customer ? escapeHtml(transaction.customer) : '<span class="muted">Walk-in</span>'}</td>
                 <td><div class="txn-items">${itemSummary(transaction)}</div></td>
                 <td>${paymentBadge(transaction.payment)}</td>
@@ -1419,7 +1722,7 @@
 
         const groceryRows = groceryHistory.map((entry) => `
             <tr>
-                <td class="nowrap muted">${escapeHtml(entry.when)}</td>
+                <td class="nowrap muted">${formatWhen(entry.at)}</td>
                 <td><span class="cell-main">${escapeHtml(entry.item)}</span></td>
                 <td class="nowrap">${escapeHtml(entry.qty)}</td>
                 <td class="nowrap muted">${escapeHtml(entry.source)}</td>
@@ -1427,13 +1730,14 @@
             </tr>`).join('');
 
         const paymentRows = transactions.slice().reverse().map((transaction) => {
-            const isPaid = transaction.payment !== 'Utang';
+            const isPaid = transaction.utang <= 0;
+            const isPartlyPaid = !isPaid && transaction.utang < transactionTotal(transaction);
             return `
                 <tr>
-                    <td class="nowrap muted">${transaction.time}</td>
+                    <td class="nowrap muted">${formatRecent(transaction.at)}</td>
                     <td>${transaction.customer ? escapeHtml(transaction.customer) : '<span class="muted">Walk-in</span>'}</td>
                     <td>${paymentBadge(transaction.payment)}</td>
-                    <td><span class="badge ${isPaid ? 'badge-ok' : 'badge-low'}">${isPaid ? 'Paid' : 'Unpaid'}</span></td>
+                    <td><span class="badge ${isPaid ? 'badge-ok' : 'badge-low'}">${isPaid ? 'Paid' : isPartlyPaid ? 'Partly paid' : 'Unpaid'}</span>${isPartlyPaid ? `<div class="cell-sub">${peso(transaction.utang)} on utang</div>` : ''}</td>
                     <td class="num num-strong">${peso(transactionTotal(transaction))}</td>
                 </tr>`;
         }).join('');
@@ -1854,6 +2158,70 @@
         render();
     }
 
+    function clearSale() {
+        state.pos.cart = [];
+        state.pos.tendered = '';
+        state.pos.utangName = '';
+        state.pos.utangAmount = '';
+        state.pos.lastSale = null;
+    }
+
+    function completeSale() {
+        const { cart, payment, tendered } = state.pos;
+        if (cart.length === 0) return;
+
+        // Another tab may have sold something since this cart was started.
+        loadRecords();
+        const short = cart.map((item) => ({ ...item, product: findProduct(item.productId) }))
+            .find((item) => item.qty > item.product.stock);
+        if (short) {
+            render();
+            toast(`Only ${short.product.stock} ${unitLabel(short.product.unit, short.product.stock)} of ${short.product.name} left. Lower the quantity first.`);
+            return;
+        }
+
+        const total = cartTotal();
+        let customer = '';
+        let utang = 0;
+        let detail = `${peso(total)} paid by ${payment}.`;
+
+        if (payment === 'Utang') {
+            customer = state.pos.utangName.trim().replace(/\s+/g, ' ');
+            utang = state.pos.utangAmount === '' ? total : roundMoney(state.pos.utangAmount);
+
+            if (!customer) {
+                toast('Add the customer\'s name for this utang.');
+                return;
+            }
+            if (!Number.isFinite(utang) || utang <= 0) {
+                toast('Enter how much of the total is utang.');
+                return;
+            }
+            if (utang > total) {
+                toast(`Utang cannot be more than the ${peso(total)} total.`);
+                return;
+            }
+            detail = `${peso(utang)} added to ${customer}'s utang.`;
+            if (utang < total) detail += ` ${peso(total - utang)} paid now.`;
+        } else if (payment === 'Cash' && tendered !== '') {
+            const change = roundMoney(Number(tendered) - total);
+            if (!Number.isFinite(change) || change < 0) {
+                toast(`Cash received is less than the ${peso(total)} total.`);
+                return;
+            }
+            detail += ` Change: ${peso(change)}.`;
+        }
+
+        const { sale, saved } = recordSale({ cart, payment, customer, utang });
+        clearSale();
+        state.pos.payment = 'Cash';
+        state.pos.lastSale = { id: sale.id, detail };
+        render();
+        toast(saved
+            ? `Sale ${sale.id} recorded.`
+            : `Sale ${sale.id} recorded, but this browser could not save it. It will be lost on refresh.`);
+    }
+
     // ----------------------------------------------------------------------
     // Event handlers
     // ----------------------------------------------------------------------
@@ -1878,10 +2246,7 @@
                 removeFromCart(target.dataset.id);
                 break;
             case 'clear-cart':
-                state.pos.cart = [];
-                state.pos.tendered = '';
-                state.pos.utangName = '';
-                state.pos.utangAmount = '';
+                clearSale();
                 render();
                 break;
             case 'set-payment':
@@ -1924,31 +2289,9 @@
             case 'remove-gcash-qr':
                 removeGcashQr();
                 break;
-            case 'complete-sale': {
-                if (state.pos.payment === 'Utang') {
-                    const name = state.pos.utangName.trim();
-                    const total = cartTotal();
-                    const amount = state.pos.utangAmount === '' ? total : Number(state.pos.utangAmount);
-
-                    if (!name) {
-                        toast('Add the customer\'s name for this utang.');
-                        break;
-                    }
-                    if (!Number.isFinite(amount) || amount <= 0) {
-                        toast('Enter how much of the total is utang.');
-                        break;
-                    }
-                    if (amount > total) {
-                        toast(`Utang cannot be more than the ${peso(total)} total.`);
-                        break;
-                    }
-
-                    toast(`Draft layout: utang for ${name} set at ${peso(amount)}. Checkout is not wired to stock and finance yet.`);
-                    break;
-                }
-                toast('Draft layout: checkout is not wired to stock and finance yet.');
+            case 'complete-sale':
+                completeSale();
                 break;
-            }
             case 'set-inventory-status':
                 state.inventory.status = target.dataset.status;
                 render();
@@ -2028,6 +2371,11 @@
             if (state.route === 'account') render();
             return;
         }
+        if (event.key === STORE_DATA_KEY || event.key === null) {
+            loadRecords();
+            render();
+            return;
+        }
         if (event.key !== GCASH_QR_KEY) return;
         state.account.gcashQr = loadGcashQr();
         if (state.route === 'account' || state.route === 'pos') render();
@@ -2043,6 +2391,7 @@
         });
     }
 
+    loadRecords();
     state.route = routeFromHash();
     window.addEventListener('hashchange', handleRouteChange);
     applyTheme();

@@ -957,6 +957,196 @@ table.data .num {
     font-size: 12.5px;
 }
 
+/* ---------- Home charts ---------- */
+
+.chart-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.hour-chart {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-height: 210px;
+}
+
+.hour-col {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.hour-plot {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    padding-top: 4px;
+    border-bottom: 1px solid var(--border-strong);
+}
+
+.hour-value {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.hour-bar {
+    flex-shrink: 1;
+    width: 100%;
+    max-width: 58px;
+    border-radius: 6px 6px 0 0;
+    background: var(--hatch), var(--lime);
+    opacity: 0.5;
+}
+
+.hour-bar.is-peak { opacity: 1; }
+
+.hour-label {
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.donut-layout {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px 24px;
+}
+
+.donut {
+    position: relative;
+    width: 170px;
+    flex-shrink: 0;
+}
+
+.donut svg {
+    display: block;
+    width: 100%;
+    transform: rotate(-90deg);
+}
+
+.donut circle {
+    fill: none;
+    stroke-width: 20;
+}
+
+.donut-track { stroke: var(--surface-3); }
+.donut-part.is-lime { stroke: var(--lime); }
+.donut-part.is-yellow { stroke: var(--lemon); }
+.donut-part.is-amber { stroke: var(--orange); }
+
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+}
+
+.donut-center strong {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.donut-center span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.legend {
+    display: flex;
+    flex: 1 1 190px;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.chart-card > .legend { flex: none; }
+
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+}
+
+.legend-dot {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    border-radius: 3px;
+}
+
+.legend-name { color: var(--text-soft); }
+
+.legend-value {
+    margin-left: auto;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.legend-dot.is-lime, .split-part.is-lime { background: var(--hatch), var(--lime); }
+.legend-dot.is-yellow { background: var(--hatch), var(--lemon); }
+.legend-dot.is-amber, .split-part.is-amber { background: var(--hatch), var(--orange); }
+.legend-dot.is-cost, .split-part.is-cost { background: var(--muted); }
+.legend-dot.is-red { background: var(--red); }
+
+.split-bar {
+    display: flex;
+    gap: 3px;
+    height: 46px;
+    margin: 8px 0 20px;
+}
+
+.split-part {
+    min-width: 4px;
+    border-radius: 6px;
+}
+
+.seller-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.seller-row .bar-track { height: 12px; }
+
+.alert-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.stock-level {
+    height: 6px;
+    max-width: 210px;
+    margin-top: 7px;
+    border-radius: 3px;
+    background: var(--surface-3);
+    overflow: hidden;
+}
+
+.stock-level > div {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--orange);
+}
+
 /* ---------- POS ---------- */
 
 .pos-layout {
@@ -2218,6 +2408,10 @@ table.data .num {
 }
 
 @media (max-width: 560px) {
+    .hour-chart { gap: 3px; min-height: 180px; }
+    .hour-value { font-size: 9.5px; }
+    .hour-label { font-size: 10px; }
+
     /* Icon only, so the menu has room to scroll. The link keeps its title. */
     .sidebar-create-label {
         display: none;
