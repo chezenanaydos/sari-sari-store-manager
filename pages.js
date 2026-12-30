@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Store - public pages
+   Sarimi - public pages
    Theme toggle, signed-in header state, and the sign-up/login forms.
    ========================================================================== */
 
@@ -39,7 +39,7 @@
 
     function savedTheme() {
         try {
-            return window.localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+            return window.localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
         } catch {
             return root.dataset.theme === 'light' ? 'light' : 'dark';
         }
@@ -152,7 +152,7 @@
                     throw new Error(body.error || 'Could not create your account. Please try again.');
                 }
 
-                showMessage(message, 'Account created. Opening Zen Store...', 'success');
+                showMessage(message, 'Account created. Opening Sarimi...', 'success');
                 submitButton.textContent = 'Opening your store...';
                 window.location.assign(APP_HOME);
             } catch (error) {
@@ -196,7 +196,7 @@
                     throw new Error(body.error || 'Could not sign in. Please try again.');
                 }
 
-                showMessage(message, 'Signed in. Opening Zen Store...', 'success');
+                showMessage(message, 'Signed in. Opening Sarimi...', 'success');
                 submitButton.textContent = 'Opening your store...';
                 window.location.assign(APP_HOME);
             } catch (error) {

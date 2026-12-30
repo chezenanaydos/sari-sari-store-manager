@@ -4,16 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
-    <meta name="description" content="Zen Store brings sales, stock, and utang into one calm dashboard for sari-sari stores.">
-    <title>Zen Store | Run your store. Keep your calm.</title>
+    <meta name="description" content="Sarimi brings sales, stock, and utang into one calm dashboard for sari-sari stores.">
+    <title>Sarimi | Run your store. Keep your calm.</title>
     <script>
         // Apply the saved theme before the first paint so the page never flashes.
         try {
-            if (window.localStorage.getItem('zen-store-theme') === 'light') {
+            if (window.localStorage.getItem('zen-store-theme') !== 'dark') {
                 document.documentElement.dataset.theme = 'light';
             }
         } catch (error) {
-            /* Storage may be blocked; dark mode stays the default. */
+            /* Storage may be blocked; light mode is the default. */
+            document.documentElement.dataset.theme = 'light';
         }
     </script>
     <link rel="stylesheet" href="style.css">
@@ -25,7 +26,7 @@
 
     <header class="site-header">
         <div class="container site-header-inner">
-            <a class="brand site-brand" href="landing.html" aria-label="Zen Store home">
+            <a class="brand site-brand" href="landing.html" aria-label="Sarimi home">
                 <span class="site-brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 36 36" fill="none" focusable="false">
                         <rect class="mark-bg" width="36" height="36" rx="11"/>
@@ -33,7 +34,7 @@
                     </svg>
                 </span>
                 <span class="brand-text">
-                    <span class="brand-name">Zen Store</span>
+                    <span class="brand-name">Sarimi</span>
                     <span class="brand-tag">Store manager</span>
                 </span>
             </a>
@@ -55,7 +56,7 @@
                     <a class="btn btn-primary btn-sm" href="signup.html">Create account</a>
                 </div>
                 <div class="site-auth-actions" data-auth="signed-in" hidden>
-                    <a class="btn btn-primary btn-sm" href="index.html#/home">Open Zen Store</a>
+                    <a class="btn btn-primary btn-sm" href="index.html#/home">Open Sarimi</a>
                 </div>
             </div>
         </div>
@@ -67,7 +68,7 @@
                 <div class="hero-copy">
                     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Built for sari-sari stores</p>
                     <h1>Run your store.<br><span class="text-accent">Keep your calm.</span></h1>
-                    <p class="hero-lead">Zen Store brings your sales, stock, and utang into one simple dashboard, so you can spend less time listing and more time serving customers.</p>
+                    <p class="hero-lead">Sarimi brings your sales, stock, and utang into one simple dashboard, so you can spend less time listing and more time serving customers.</p>
 
                     <div class="hero-cta">
                         <a class="btn btn-primary btn-lg" href="index.html#/home">Try it now</a>
@@ -181,7 +182,7 @@
                 <div class="section-head">
                     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Everything in one calm place</p>
                     <h2>Less juggling. More running the store.</h2>
-                    <p>From the morning palengke run to the last sale before closing, Zen Store keeps the pieces of your store day together.</p>
+                    <p>From the morning palengke run to the last sale before closing, Sarimi keeps the pieces of your store day together.</p>
                 </div>
 
                 <div class="feature-grid">
@@ -241,13 +242,13 @@
                 <div class="how-copy">
                     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> A simpler store day</p>
                     <h2>From opening the shutter to closing the till.</h2>
-                    <p>You already know how to run your store. Zen Store simply gives the day a tidier place to live, so the numbers are easier to see and the little tasks stop piling up in your head.</p>
+                    <p>You already know how to run your store. Sarimi simply gives the day a tidier place to live, so the numbers are easier to see and the little tasks stop piling up in your head.</p>
 
                     <div class="how-note">
                         <span class="how-note-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 5.5 5h13L20 10"/><path d="M5 10v9h14v-9"/><path d="M9.5 19v-5h5v5"/></svg>
                         </span>
-                        <p><strong>Made for tingi and utang.</strong> The little sachets, the list of names on the notebook, the GCash QR at the counter. Zen Store fits around those habits instead of asking you to change them.</p>
+                        <p><strong>Made for tingi and utang.</strong> The little sachets, the list of names on the notebook, the GCash QR at the counter. Sarimi fits around those habits instead of asking you to change them.</p>
                     </div>
                 </div>
 
@@ -285,7 +286,7 @@
                     <div class="cta-copy">
                         <p class="eyebrow">Ready when you are</p>
                         <h2>Give your store day a little more calm.</h2>
-                        <p>Try it now, or create your Zen Store account and keep sales, stock, and utang in one tidy place.</p>
+                        <p>Try it now, or create your Sarimi account and keep sales, stock, and utang in one tidy place.</p>
                     </div>
                     <div class="cta-actions">
                         <a class="btn btn-primary btn-lg" href="index.html#/home">Try it now</a>
@@ -306,7 +307,7 @@
                     </svg>
                 </span>
                 <div>
-                    <strong>Zen Store</strong>
+                    <strong>Sarimi</strong>
                     <p>A calmer way to run your sari-sari store.</p>
                 </div>
             </div>
@@ -319,7 +320,7 @@
                 <a href="index.html#/home">Try it now</a>
             </nav>
 
-            <p class="footer-copy">&copy; 2026 Zen Store. Built for sari-sari stores.</p>
+            <p class="footer-copy">&copy; 2026 Sarimi. Built for sari-sari stores.</p>
         </div>
     </footer>
 </body>

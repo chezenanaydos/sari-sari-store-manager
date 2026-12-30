@@ -4,16 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
-    <meta name="description" content="Create your Zen Store account and keep your sari-sari store's sales, stock, and utang in one calm place.">
-    <title>Create account | Zen Store</title>
+    <meta name="description" content="Create your Sarimi account and keep your sari-sari store's sales, stock, and utang in one calm place.">
+    <title>Create account | Sarimi</title>
     <script>
         // Apply the saved theme before the first paint so the page never flashes.
         try {
-            if (window.localStorage.getItem('zen-store-theme') === 'light') {
+            if (window.localStorage.getItem('zen-store-theme') !== 'dark') {
                 document.documentElement.dataset.theme = 'light';
             }
         } catch (error) {
-            /* Storage may be blocked; dark mode stays the default. */
+            /* Storage may be blocked; light mode is the default. */
+            document.documentElement.dataset.theme = 'light';
         }
     </script>
     <link rel="stylesheet" href="style.css">
@@ -25,7 +26,7 @@
 
     <header class="site-header">
         <div class="container site-header-inner">
-            <a class="brand site-brand" href="landing.html" aria-label="Zen Store home">
+            <a class="brand site-brand" href="landing.html" aria-label="Sarimi home">
                 <span class="site-brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 36 36" fill="none" focusable="false">
                         <rect class="mark-bg" width="36" height="36" rx="11"/>
@@ -33,7 +34,7 @@
                     </svg>
                 </span>
                 <span class="brand-text">
-                    <span class="brand-name">Zen Store</span>
+                    <span class="brand-name">Sarimi</span>
                     <span class="brand-tag">Store manager</span>
                 </span>
             </a>
@@ -60,7 +61,7 @@
 
                     <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Create your account</p>
                     <h1 id="signup-title">Let's get your store desk ready.</h1>
-                    <p class="auth-lead">One Zen Store account keeps your workspace signed in and ready whenever you open the app.</p>
+                    <p class="auth-lead">One Sarimi account keeps your workspace signed in and ready whenever you open the app.</p>
 
                     <form id="signup-form" class="site-form" autocomplete="on">
                         <div class="field">
@@ -114,9 +115,9 @@
                     <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
                 </section>
 
-                <aside class="auth-aside" aria-label="Why Zen Store">
+                <aside class="auth-aside" aria-label="Why Sarimi">
                     <div class="aside-top">
-                        <p class="eyebrow">Why Zen Store</p>
+                        <p class="eyebrow">Why Sarimi</p>
                         <h2>A calmer counter starts with a tidy desk.</h2>
                         <p class="auth-aside-lead">Everything you reach for during the day sits together, so you don't have to keep it all in your head.</p>
 
@@ -170,7 +171,7 @@
             </div>
 
             <div class="auth-footer">
-                <span>&copy; 2026 Zen Store. Built for sari-sari stores.</span>
+                <span>&copy; 2026 Sarimi. Built for sari-sari stores.</span>
                 <a href="landing.html">Back to the landing page</a>
             </div>
         </div>

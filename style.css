@@ -1,80 +1,108 @@
 /* ==========================================================================
-   Zen Store - dark mode draft layout
-   Plain, calm wireframe styling. No frameworks, no build step.
+   Sarimi - app styles
+   Soft grey canvas, flat white cards, ink buttons, and lime / yellow / orange
+   data colours with a fine diagonal hatch. No frameworks, no build step.
    ========================================================================== */
 
-:root {
-    /* Neutral charcoal surfaces modelled on Antigravity's Default Dark (Onyx) palette */
-    --bg: #070708;
-    --sidebar-bg: #111114;
-    --surface: #131317;
-    --surface-2: #1c1c21;
-    --surface-3: #26262c;
-    --border: #26262b;
-    --border-soft: #1d1d22;
-    --border-strong: #383840;
-    --text: #ffffff;
-    --text-soft: #bcbdc6;
-    --muted: #87888f;
-    --accent: #3ddc97;
-    --accent-strong: #2bc47f;
-    --accent-soft: rgba(61, 220, 151, 0.12);
-    --accent-border: rgba(61, 220, 151, 0.38);
-    --amber: #f5b84b;
-    --amber-soft: rgba(245, 184, 75, 0.12);
-    --amber-border: rgba(245, 184, 75, 0.35);
-    --red: #f87171;
-    --red-soft: rgba(248, 113, 113, 0.12);
-    --red-border: rgba(248, 113, 113, 0.35);
-    --blue: #6cb6ff;
-    --blue-soft: rgba(108, 182, 255, 0.12);
-    --blue-border: rgba(108, 182, 255, 0.35);
-    --on-accent: #06251b;
-    --row-hover: rgba(255, 255, 255, 0.018);
-    --knob-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    --glass-bg: rgba(19, 19, 23, 0.96);
-    --glass-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
-    --dialog-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
-    --toast-bg: #1f1f24;
-    --toast-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
-    --radius: 12px;
-    --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+/* Red Hat Display (SIL Open Font License, see fonts/OFL.txt), hosted locally so it works offline. */
+@font-face {
+    font-family: "Red Hat Display";
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("fonts/red-hat-display-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4;
 }
 
-/* Light mode: same neutral character, switched to warm off-whites and darker accents for contrast. */
+@font-face {
+    font-family: "Red Hat Display";
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("fonts/red-hat-display-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+/* Dark mode, plus the tokens both themes share. */
+:root {
+    --lime: #a4d65a;
+    --lime-strong: #92c04d;
+    --orange: #ffb460;
+    --lemon: #ffe84a;
+    --ink: #10130d;
+    --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0 1px, transparent 1px 5px);
+
+    --bg: #0e0f0d;
+    --sidebar-bg: #171916;
+    --surface: #1a1c19;
+    --surface-2: #232621;
+    --surface-3: #2e312b;
+    --border: #2f332c;
+    --border-soft: #262923;
+    --border-strong: #43473f;
+    --text: #f6f7f4;
+    --text-soft: #c8cbc3;
+    --muted: #989c92;
+    --primary: #a4d65a;
+    --primary-hover: #b5e36f;
+    --on-primary: #10130d;
+    --accent: #a9dc60;
+    --accent-soft: rgba(164, 214, 90, 0.13);
+    --accent-border: rgba(164, 214, 90, 0.38);
+    --amber: #ffb460;
+    --amber-soft: rgba(255, 180, 96, 0.13);
+    --amber-border: rgba(255, 180, 96, 0.34);
+    --red: #ff8a7a;
+    --red-soft: rgba(255, 138, 122, 0.13);
+    --red-border: rgba(255, 138, 122, 0.35);
+    --yellow: #f5e060;
+    --yellow-soft: rgba(255, 232, 74, 0.12);
+    --yellow-border: rgba(255, 232, 74, 0.32);
+    --on-accent: #10130d;
+    --row-hover: rgba(255, 255, 255, 0.025);
+    --knob-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --glass-bg: rgba(26, 28, 25, 0.96);
+    --glass-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+    --dialog-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    --toast-bg: #2e312b;
+    --toast-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    --radius: 10px;
+    --font: "Red Hat Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Light mode (default for new visitors). Lime is for fills; text uses a deeper green to stay readable. */
 html[data-theme="light"] {
-    --bg: #f4f4f1;
+    --bg: #f3f3f3;
     --sidebar-bg: #ffffff;
     --surface: #ffffff;
-    --surface-2: #f6f6f3;
-    --surface-3: #ecece8;
-    --border: #e2e2dc;
-    --border-soft: #eeeeea;
-    --border-strong: #cfcfc8;
-    --text: #17181b;
-    --text-soft: #3c3e45;
-    --muted: #666972;
-    --accent: #14875a;
-    --accent-strong: #0f7350;
-    --accent-soft: rgba(20, 135, 90, 0.10);
-    --accent-border: rgba(20, 135, 90, 0.40);
-    --amber: #a86500;
-    --amber-soft: rgba(190, 120, 10, 0.12);
-    --amber-border: rgba(168, 101, 0, 0.32);
-    --red: #c53030;
-    --red-soft: rgba(197, 48, 48, 0.09);
-    --red-border: rgba(197, 48, 48, 0.30);
-    --blue: #1d68c4;
-    --blue-soft: rgba(29, 104, 196, 0.09);
-    --blue-border: rgba(29, 104, 196, 0.30);
-    --on-accent: #ffffff;
-    --row-hover: rgba(0, 0, 0, 0.025);
-    --knob-shadow: 0 4px 12px rgba(15, 15, 20, 0.14);
+    --surface-2: #f5f5f5;
+    --surface-3: #ececec;
+    --border: #e6e6e6;
+    --border-soft: #efefef;
+    --border-strong: #d3d3d3;
+    --text: #10130d;
+    --text-soft: #3d413a;
+    --muted: #686c65;
+    --primary: #10130d;
+    --primary-hover: #2c3028;
+    --on-primary: #ffffff;
+    --accent: #467410;
+    --accent-soft: rgba(164, 214, 90, 0.20);
+    --accent-border: rgba(125, 175, 55, 0.55);
+    --amber: #985200;
+    --amber-soft: rgba(255, 180, 96, 0.22);
+    --amber-border: rgba(240, 150, 50, 0.45);
+    --red: #c0392b;
+    --red-soft: rgba(224, 82, 66, 0.10);
+    --red-border: rgba(224, 82, 66, 0.30);
+    --yellow: #6f6000;
+    --yellow-soft: rgba(255, 232, 74, 0.32);
+    --yellow-border: rgba(214, 188, 20, 0.50);
+    --row-hover: rgba(0, 0, 0, 0.02);
+    --knob-shadow: 0 4px 12px rgba(16, 19, 13, 0.10);
     --glass-bg: rgba(255, 255, 255, 0.96);
-    --glass-shadow: 0 12px 30px rgba(15, 15, 20, 0.14), 0 2px 8px rgba(15, 15, 20, 0.08);
-    --dialog-shadow: 0 24px 70px rgba(15, 15, 20, 0.22);
+    --glass-shadow: 0 10px 26px rgba(16, 19, 13, 0.08);
+    --dialog-shadow: 0 24px 70px rgba(16, 19, 13, 0.18);
     --toast-bg: #ffffff;
-    --toast-shadow: 0 12px 34px rgba(15, 15, 20, 0.18);
+    --toast-shadow: 0 12px 34px rgba(16, 19, 13, 0.14);
 }
 
 * {
@@ -97,6 +125,7 @@ body {
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    font-weight: 500;
 }
 
 h1, h2, h3, p {
@@ -112,7 +141,7 @@ a {
 }
 
 ::selection {
-    background: var(--accent);
+    background: var(--lime);
     color: var(--on-accent);
 }
 
@@ -147,7 +176,6 @@ a {
     gap: 26px;
     padding: 22px 14px 18px;
     background: var(--sidebar-bg);
-    border-right: 1px solid var(--border);
     z-index: 20;
 }
 
@@ -185,7 +213,7 @@ a {
 .brand-name {
     font-size: 17px;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
 }
 
 .brand-tag {
@@ -204,13 +232,14 @@ a {
     align-items: center;
     gap: 11px;
     padding: 10px 12px;
-    border-radius: 9px;
-    color: var(--muted);
+    border-radius: 8px;
+    color: var(--text);
     text-decoration: none;
     font-size: 14px;
     font-weight: 500;
     border: 1px solid transparent;
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    position: relative;
 }
 
 .nav-link svg {
@@ -223,10 +252,21 @@ a {
 }
 
 .nav-link.active {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
+    background: var(--surface-2);
+    border-color: transparent;
+    color: var(--text);
     font-weight: 600;
+}
+
+.nav-link.active::before {
+    content: "";
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    left: -1px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--primary);
 }
 
 .sidebar-bottom {
@@ -241,12 +281,12 @@ a {
     align-items: center;
     gap: 9px;
     padding: 10px 12px;
-    border: 1px solid var(--accent-border);
-    border-radius: 9px;
-    background: var(--accent-soft);
-    color: var(--accent);
+    border: 1px solid var(--primary);
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -257,9 +297,9 @@ a {
 }
 
 .sidebar-create:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+    color: var(--on-primary);
 }
 
 .sidebar-create-icon {
@@ -290,7 +330,7 @@ a {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--lime);
     box-shadow: 0 0 0 3px var(--accent-soft);
     flex-shrink: 0;
 }
@@ -347,9 +387,9 @@ a {
 
 .card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    padding: 18px;
+    padding: 20px;
     min-width: 0;
 }
 
@@ -362,9 +402,9 @@ a {
 }
 
 .card-title {
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
 }
 
 .card-sub {
@@ -374,7 +414,7 @@ a {
 }
 
 .card-link {
-    color: var(--accent);
+    color: var(--text);
     font-size: 12.5px;
     font-weight: 600;
     text-decoration: none;
@@ -403,31 +443,28 @@ a {
 }
 
 .finance-stats .stat-label {
-    font-size: 11px;
-    letter-spacing: 0.04em;
+    font-size: 12.5px;
 }
 
 .stat-card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    padding: 16px 18px;
+    padding: 18px 20px;
     min-width: 0;
 }
 
 .stat-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--muted);
+    color: var(--text-soft);
 }
 
 .stat-value {
     margin-top: 7px;
-    font-size: 27px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
@@ -461,7 +498,7 @@ a {
     padding: 9px 14px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--text);
     font-size: 13.5px;
     font-weight: 600;
@@ -473,7 +510,7 @@ a {
 }
 
 .btn:hover:not(:disabled) {
-    background: var(--surface-3);
+    background: var(--surface-2);
     border-color: var(--border-strong);
 }
 
@@ -483,15 +520,15 @@ a {
 }
 
 .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: var(--accent-strong);
-    border-color: var(--accent-strong);
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
 .btn-ghost {
@@ -547,7 +584,7 @@ a {
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border-radius: 999px;
+    border-radius: 6px;
     border: 1px solid transparent;
     font-size: 11.5px;
     font-weight: 600;
@@ -580,9 +617,9 @@ a {
 }
 
 .badge-info {
-    background: var(--blue-soft);
-    border-color: var(--blue-border);
-    color: var(--blue);
+    background: var(--yellow-soft);
+    border-color: var(--yellow-border);
+    color: var(--yellow);
 }
 
 .badge-top {
@@ -592,9 +629,9 @@ a {
 }
 
 .badge-fav {
-    background: var(--blue-soft);
-    border-color: var(--blue-border);
-    color: var(--blue);
+    background: var(--yellow-soft);
+    border-color: var(--yellow-border);
+    color: var(--yellow);
 }
 
 .chips {
@@ -605,10 +642,10 @@ a {
 
 .chip {
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: 8px;
     border: 1px solid var(--border);
     background: transparent;
-    color: var(--muted);
+    color: var(--text-soft);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
@@ -622,9 +659,9 @@ a {
 }
 
 .chip.active {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
     font-weight: 600;
 }
 
@@ -647,9 +684,9 @@ a {
 .search-box input {
     width: 100%;
     padding: 9px 12px 9px 37px;
-    border-radius: 9px;
+    border-radius: 8px;
     border: 1px solid var(--border);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     font-size: 13.5px;
     outline: none;
@@ -667,9 +704,9 @@ a {
 
 .select {
     padding: 9px 30px 9px 12px;
-    border-radius: 9px;
+    border-radius: 8px;
     border: 1px solid var(--border);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     font-size: 13.5px;
     outline: none;
@@ -709,8 +746,6 @@ a {
 
 .table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--border-soft);
-    border-radius: 10px;
 }
 
 table.data {
@@ -720,20 +755,17 @@ table.data {
 }
 
 table.data th {
-    padding: 10px 14px;
+    padding: 8px 10px;
     text-align: left;
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--muted);
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-soft);
     white-space: nowrap;
 }
 
 table.data td {
-    padding: 11px 14px;
+    padding: 12px 10px;
     border-bottom: 1px solid var(--border-soft);
     vertical-align: middle;
 }
@@ -747,10 +779,9 @@ table.data tbody tr:hover td {
 }
 
 table.data tfoot td {
-    padding: 12px 14px;
+    padding: 14px 10px;
     border-top: 1px solid var(--border);
     font-weight: 700;
-    background: var(--surface-2);
 }
 
 table.data .num {
@@ -823,6 +854,7 @@ table.data .num {
     padding: 48px 24px;
     text-align: center;
     border-style: dashed;
+    border-color: var(--border-strong);
 }
 
 .empty-page-icon {
@@ -929,7 +961,7 @@ table.data .num {
 
 .pos-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 370px;
+    grid-template-columns: minmax(300px, 3fr) minmax(0, 7fr);
     gap: 18px;
     align-items: start;
 }
@@ -959,7 +991,7 @@ table.data .num {
     padding: 12px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--text);
     text-align: left;
     cursor: pointer;
@@ -987,7 +1019,7 @@ table.data .num {
 }
 
 .pos-product:hover:not(:disabled) {
-    background: var(--surface-3);
+    background: var(--surface-2);
     border-color: var(--accent-border);
     transform: translateY(-1px);
 }
@@ -1023,7 +1055,7 @@ table.data .num {
 }
 
 .pos-product-price {
-    color: var(--accent);
+    color: var(--text);
     font-size: 15px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1046,6 +1078,14 @@ table.data .num {
     gap: 14px;
 }
 
+.cart-main,
+.cart-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
 .cart-head {
     display: flex;
     align-items: center;
@@ -1061,16 +1101,16 @@ table.data .num {
 
 .cart-item {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 10px;
-    padding: 10px 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px 14px;
+    padding: 14px 16px;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--surface-2);
 }
 
 .cart-item-name {
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
 }
@@ -1078,19 +1118,29 @@ table.data .num {
 .cart-item-price {
     margin-top: 2px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .cart-item-total {
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 700;
     text-align: right;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
 
+.cart-item-img {
+    display: block;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
 .cart-item-controls {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1168,9 +1218,9 @@ table.data .num {
 }
 
 .summary-row.total .summary-value {
-    color: var(--accent);
-    font-size: 20px;
-    font-weight: 700;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 600;
 }
 
 .summary-row.total .summary-value.is-negative {
@@ -1180,10 +1230,8 @@ table.data .num {
 .pay-label {
     margin-top: 4px;
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
 }
 
 .pay-methods {
@@ -1196,7 +1244,7 @@ table.data .num {
     padding: 8px 4px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 600;
@@ -1235,6 +1283,21 @@ table.data .num {
     text-align: right;
     outline: none;
     font-variant-numeric: tabular-nums;
+}
+
+/* Hide the browser's up/down arrows: amounts are typed, not stepped. */
+.tendered-row input,
+.utang-field input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.tendered-row input::-webkit-inner-spin-button,
+.tendered-row input::-webkit-outer-spin-button,
+.utang-field input[type="number"]::-webkit-inner-spin-button,
+.utang-field input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 .tendered-row input:focus {
@@ -1382,8 +1445,8 @@ table.data .num {
     display: inline-flex;
     gap: 3px;
     padding: 5px;
-    border-radius: 999px;
-    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    border: 1px solid var(--border);
     background: var(--glass-bg);
     box-shadow: var(--glass-shadow);
     backdrop-filter: blur(8px);
@@ -1391,8 +1454,13 @@ table.data .num {
 
 .floating-switch .period-btn {
     padding: 9px 22px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 13px;
+}
+
+.floating-switch .period-btn.active {
+    background: var(--primary);
+    color: var(--on-primary);
 }
 
 .period-switch {
@@ -1422,8 +1490,8 @@ table.data .num {
 }
 
 .period-btn.active {
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--surface-3);
+    color: var(--text);
 }
 
 .bar-list {
@@ -1464,21 +1532,21 @@ table.data .num {
 }
 
 .bar-track {
-    height: 8px;
-    border-radius: 999px;
-    background: var(--surface-2);
+    height: 16px;
+    border-radius: 4px;
+    background: var(--surface-3);
     overflow: hidden;
 }
 
 .bar-fill {
     height: 100%;
     min-width: 4px;
-    border-radius: 999px;
-    background: var(--accent);
+    border-radius: 4px;
+    background: var(--hatch), var(--lime);
 }
 
-.bar-fill.is-amber { background: var(--amber); }
-.bar-fill.is-blue { background: var(--blue); }
+.bar-fill.is-amber { background: var(--hatch), var(--orange); }
+.bar-fill.is-yellow { background: var(--hatch), var(--lemon); }
 .bar-fill.is-red { background: var(--red); }
 
 .utang-balance {
@@ -1622,7 +1690,7 @@ table.data .num {
 }
 
 .dialog::backdrop {
-    background: rgba(0, 0, 0, 0.64);
+    background: rgba(16, 19, 13, 0.5);
     backdrop-filter: blur(2px);
 }
 
@@ -1868,13 +1936,13 @@ table.data .num {
 }
 
 .history-sections.is-columns table.data th {
-    padding: 9px 8px;
+    padding: 9px 5px;
     font-size: 10.5px;
     white-space: normal;
 }
 
 .history-sections.is-columns table.data td {
-    padding: 10px 8px;
+    padding: 10px 5px;
 }
 
 .history-sections.is-columns .cell-main,
@@ -1934,13 +2002,13 @@ table.data .num {
 
 /* Fixed preview colours so each swatch shows its own theme, whichever one is active. */
 .theme-swatch-light {
-    background: #f4f4f1;
-    color: #17181b;
+    background: #f3f3f3;
+    color: #10130d;
 }
 
 .theme-swatch-dark {
-    background: #131317;
-    color: #ffffff;
+    background: #1a1c19;
+    color: #a4d65a;
 }
 
 .theme-option-info {
@@ -1986,18 +2054,16 @@ table.data .num {
 
 .fund-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
 }
 
 .fund-amount {
     margin-top: 4px;
-    color: var(--accent);
+    color: var(--text);
     font-size: 32px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.03em;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
 }
@@ -2050,7 +2116,7 @@ table.data .num {
 
 @media (max-width: 1180px) {
     .pos-layout {
-        grid-template-columns: minmax(0, 1fr) 336px;
+        grid-template-columns: minmax(280px, 3fr) minmax(0, 7fr);
     }
 
     .history-sections.is-columns {
@@ -2152,6 +2218,16 @@ table.data .num {
 }
 
 @media (max-width: 560px) {
+    /* Icon only, so the menu has room to scroll. The link keeps its title. */
+    .sidebar-create-label {
+        display: none;
+    }
+
+    .nav {
+        padding-bottom: 0;
+        scrollbar-width: none;
+    }
+
     .brand-name {
         font-size: 15px;
     }
@@ -2182,6 +2258,177 @@ table.data .num {
         max-width: none;
         flex-basis: 100%;
     }
+}
+
+/* POS on computer screens: the page fits the window and never scrolls.
+   script.js (fitPOS) picks the cart columns and row size (data-size 0-2). */
+@media (min-width: 1021px) and (min-height: 520px) {
+    .view[data-page="pos"] {
+        height: 100vh;
+        padding: 24px 28px;
+    }
+
+    .pos-layout {
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    .pos-catalog { min-height: 0; }
+    .pos-catalog .search-box { flex: none; }
+
+    #pos-results {
+        flex: 1;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .cart-list {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-template-columns: none;
+        align-content: start;
+        gap: 8px;
+    }
+
+    .pos-product:hover:not(:disabled) { transform: none; }
+
+    #pos-results { padding-right: 8px; }
+    .pos-grid { grid-template-columns: minmax(0, 1fr); }
+    .pos-product { gap: 14px; min-height: 116px; padding: 14px; }
+    .pos-product-img { width: 76px; height: 76px; align-self: center; }
+    .pos-product-name { font-size: 15px; }
+    .pos-product-cat { font-size: 12.5px; }
+    .pos-product-price { font-size: 17px; }
+    .pos-product-stock { font-size: 12px; }
+
+    .cart-side .tendered-row input { width: 100px; }
+
+    .cart {
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(216px, 32%, 280px);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 18px;
+        min-height: 0;
+    }
+
+    .cart-main,
+    .cart-side { min-height: 0; }
+
+    .cart-side {
+        padding-left: 18px;
+        border-left: 1px solid var(--border);
+    }
+
+    .cart-list {
+        flex: 1;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .cart-summary {
+        min-height: 0;
+        padding-top: 0;
+        border-top: none;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .cart-summary > * { flex-shrink: 0; }
+    .cart-side > .btn-block,
+    .cart-side > .pos-hint { flex-shrink: 0; }
+
+    .cart-list[data-size="1"] .cart-item { gap: 5px 10px; padding: 8px 10px; }
+    .cart-list[data-size="1"] .cart-item-img { width: 48px; height: 48px; }
+    .cart-list[data-size="2"] .cart-item { gap: 3px 8px; padding: 5px 8px; }
+    .cart-list[data-size="2"] .cart-item-img { width: 36px; height: 36px; border-radius: 7px; }
+
+    .cart-list[data-size="1"] .cart-item-name,
+    .cart-list[data-size="2"] .cart-item-name {
+        overflow: hidden;
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cart-list[data-size="1"] .cart-item-total,
+    .cart-list[data-size="2"] .cart-item-total { font-size: 13px; }
+
+    .cart-list[data-size="1"] .cart-item-price,
+    .cart-list[data-size="2"] .cart-item-price { margin-top: 0; font-size: 11.5px; }
+
+    .cart-list[data-size="2"] .cart-item-name,
+    .cart-list[data-size="2"] .cart-item-total { font-size: 12px; }
+    .cart-list[data-size="2"] .qty-btn { width: 22px; height: 20px; }
+    .cart-list[data-size="2"] { gap: 6px; }
+    .cart-list[data-size="2"] .cart-item-price { display: none; }
+}
+
+@media (min-width: 1021px) and (max-width: 1280px) and (min-height: 520px) {
+    .view[data-page="pos"] { padding: 18px; }
+    .pos-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 14px; }
+    .pos-layout > .card { padding: 16px; }
+    .pos-product { gap: 10px; padding: 10px; }
+    .pos-product-img { width: 56px; height: 56px; }
+    .pos-product-name { font-size: 14px; }
+    .pos-product-foot { flex-wrap: wrap; gap: 0 8px; }
+
+    /* Not wide enough for a side column: payment goes under the items. */
+    .cart {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 12px;
+    }
+
+    .cart-side {
+        gap: 10px;
+        padding: 12px 0 0;
+        border-top: 1px solid var(--border);
+        border-left: none;
+    }
+
+    .cart-side > .pos-hint { display: none; }
+
+    .cart-summary {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        gap: 6px 16px;
+    }
+
+    .cart-summary > * { grid-column: 1; }
+    .cart-summary > .tendered-row { grid-column: 2; grid-row: 1 / span 2; }
+    .cart-summary > .tendered-row + .summary-row { grid-column: 2; grid-row: 3 / span 2; }
+    .cart-summary > .tendered-row input { width: 100px; }
+
+    .cart-summary > .utang-fields,
+    .cart-summary > .gcash-pay,
+    .cart-summary > .gcash-empty {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        gap: 5px;
+        padding: 8px 10px;
+    }
+
+    .cart-side .gcash-qr-frame { width: 120px; }
+    .cart-side .gcash-pay-title,
+    .cart-side .gcash-pay .pos-hint { display: none; }
+}
+
+@media (min-width: 1021px) and (min-height: 520px) and (max-height: 720px) {
+    .view[data-page="pos"] { padding-top: 16px; padding-bottom: 16px; }
+    .pos-layout > .card { padding: 16px; }
+    .cart-side { gap: 10px; }
+    .cart-side .pos-hint { display: none; }
+    .cart-side .gcash-pay { gap: 5px; padding: 10px; }
+    .cart-side .gcash-qr-frame { width: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -253,7 +253,7 @@ app.use((err, req, res, next) => {
 });
 const server = app.listen(PORT, HOST, () => {
     console.log('');
-    console.log('  Zen Store server is running.');
+    console.log('  Sarimi server is running.');
     console.log(`  Open in browser: http://localhost:${PORT}`);
     console.log('  Press Ctrl+C to stop.');
     console.log('');

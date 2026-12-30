@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zen Store - draft front end
+   Sarimi - draft front end
    Layout-only prototype. Everything below runs in the browser with sample
    data. Nothing is saved yet; refreshing the page resets the draft.
    ========================================================================== */
@@ -210,9 +210,9 @@
 
     function loadTheme() {
         try {
-            return window.localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+            return window.localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
         } catch {
-            return 'dark';
+            return 'light';
         }
     }
 
@@ -285,7 +285,7 @@
     };
 
     // ----------------------------------------------------------------------
-    // Theme: dark (default) or light
+    // Theme: light (default) or dark
     // ----------------------------------------------------------------------
 
     function applyTheme() {
@@ -487,6 +487,7 @@
             if (!product) return '';
             return `
                 <div class="cart-item">
+                    <img class="cart-item-img" src="${product.image}" alt="" width="64" height="64">
                     <div class="cart-item-info">
                         <div class="cart-item-name">${escapeHtml(product.name)}</div>
                         <div class="cart-item-price">${peso(product.price)} each</div>
@@ -606,6 +607,7 @@
                 </section>
 
                 <aside class="card cart" aria-label="Current sale">
+                    <div class="cart-main">
                     <div class="cart-head">
                         <div>
                             <h2 class="card-title">Current sale</h2>
@@ -617,7 +619,9 @@
                     ${cart.length > 0
                         ? `<div class="cart-list">${cartRows}</div>`
                         : '<div class="empty-state">No items yet.<br>Tap a product to add it to this sale.</div>'}
+                    </div>
 
+                    <div class="cart-side">
                     <div class="cart-summary">
                         <div class="summary-row"><span>Subtotal</span><span class="summary-value">${peso(total)}</span></div>
                         <div class="summary-row total"><span>Total</span><span class="summary-value">${peso(total)}</span></div>
@@ -628,6 +632,7 @@
 
                     <button type="button" class="btn btn-primary btn-block" data-action="complete-sale" ${cart.length === 0 ? 'disabled' : ''}>Complete sale &middot; ${peso(total)}</button>
                     <p class="pos-hint">Draft layout: completing a sale does not deduct stock or record income yet.</p>
+                    </div>
                 </aside>
             </div>`;
     }
@@ -639,7 +644,61 @@
             results.innerHTML = visibleProducts.length > 0
                 ? `<div class="pos-grid">${productCards}</div>`
                 : '<div class="empty-state">No products match your search. Try another product name.</div>';
+            results.scrollTop = 0;
         }
+    }
+
+    // On computer screens the POS page never scrolls. The cart adds columns,
+    // then uses smaller rows, until it fits. The product list scrolls in its card.
+    const posFitScreen = window.matchMedia('(min-width: 1021px) and (min-height: 520px)');
+
+    function fitGrid(grid, layouts) {
+        const count = grid.children.length;
+        const fits = () => grid.scrollHeight <= grid.clientHeight + 1;
+        const apply = (rows, size) => {
+            grid.style.gridTemplateRows = `repeat(${rows}, auto)`;
+            grid.dataset.size = String(size);
+        };
+
+        for (const { cols, size } of layouts) {
+            let rows = Math.ceil(count / cols);
+            apply(rows, size);
+            if (!fits()) continue;
+
+            // Fill each column to the bottom before the next one starts.
+            while (cols > 1 && rows < count) {
+                apply(rows + 1, size);
+                if (!fits()) {
+                    apply(rows, size);
+                    break;
+                }
+                rows += 1;
+            }
+            return;
+        }
+
+        // Too many to fit at a readable size: this list alone scrolls.
+        const last = layouts[layouts.length - 1];
+        apply(Math.ceil(count / last.cols), last.size);
+    }
+
+    function fitPOS() {
+        const cartList = view.querySelector('.cart-list');
+        if (!cartList) return;
+
+        if (!posFitScreen.matches) {
+            cartList.style.gridTemplateRows = '';
+            delete cartList.dataset.size;
+            return;
+        }
+
+        const gap = 8;
+        const layouts = [];
+        [260, 215, 165].forEach((minWidth, size) => {
+            const maxCols = Math.max(1, Math.floor((cartList.clientWidth + gap) / (minWidth + gap)));
+            for (let cols = 1; cols <= maxCols; cols += 1) layouts.push({ cols, size });
+        });
+        fitGrid(cartList, layouts);
     }
 
     function updatePOSChange() {
@@ -965,7 +1024,7 @@
         const netClass = summary.netIncome > 0 ? 'is-positive' : summary.netIncome < 0 ? 'is-negative' : '';
         const view = ['data', 'costs', 'utang'].includes(state.finance.view) ? state.finance.view : 'data';
 
-        const paymentBarClasses = { Cash: '', GCash: 'is-blue', Utang: 'is-amber' };
+        const paymentBarClasses = { Cash: '', GCash: 'is-yellow', Utang: 'is-amber' };
         const paymentBars = PAYMENT_METHODS.map((method) => {
             const amount = summary.byPayment[method] || 0;
             const share = summary.sales > 0 ? (amount / summary.sales) * 100 : 0;
@@ -1507,7 +1566,7 @@
                 <div class="card-head">
                     <div>
                         <h2 class="card-title">Appearance</h2>
-                        <p class="card-sub">Choose how Zen Store looks. It applies to every page and stays saved in this browser on this device.</p>
+                        <p class="card-sub">Choose how Sarimi looks. It applies to every page and stays saved in this browser on this device.</p>
                     </div>
                     <span class="badge badge-soft">${theme === 'light' ? 'Light mode' : 'Dark mode'}</span>
                 </div>
@@ -1602,7 +1661,7 @@
         const route = ROUTES[state.route] ? state.route : 'home';
         const meta = ROUTES[route];
 
-        document.title = `Zen Store - ${meta.title}`;
+        document.title = `Sarimi - ${meta.title}`;
 
         navLinks.forEach((link) => {
             const isActive = link.dataset.route === route;
@@ -1611,7 +1670,25 @@
             else link.removeAttribute('aria-current');
         });
 
+        const oldResults = document.getElementById('pos-results');
+        const oldCartList = view.querySelector('.cart-list');
+        const resultsScroll = oldResults ? oldResults.scrollTop : 0;
+        const cartScroll = oldCartList ? oldCartList.scrollTop : 0;
+        const oldCartCount = oldCartList ? oldCartList.children.length : 0;
+
+        view.dataset.page = route;
         view.innerHTML = PAGES[route]();
+
+        if (route === 'pos') {
+            fitPOS();
+            const results = document.getElementById('pos-results');
+            const cartList = view.querySelector('.cart-list');
+            if (results) results.scrollTop = resultsScroll;
+            if (cartList && posFitScreen.matches) {
+                const added = oldCartCount > 0 && cartList.children.length > oldCartCount;
+                cartList.scrollTop = added ? cartList.scrollHeight : cartScroll;
+            }
+        }
 
         if (focusId) {
             const field = document.getElementById(focusId);
@@ -1972,5 +2049,14 @@
     applyNavMode();
     syncSidebarAccountLink();
     render();
+    // Fit the POS again when the window or the sidebar changes size.
+    new ResizeObserver(() => {
+        if (state.route === 'pos') fitPOS();
+    }).observe(view);
+    if (document.fonts) {
+        document.fonts.ready.then(() => {
+            if (state.route === 'pos') fitPOS();
+        });
+    }
     loadCurrentUser();
 })();
