@@ -35,10 +35,42 @@ You need [Node.js](https://nodejs.org) 20 or newer and [PostgreSQL](https://www.
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and fill in your values. Never commit `.env`.
-3. In your database, create the two tables the server uses:
-   - `users`: `id`, `full_name`, `username` (unique), `email` (unique, optional), `password_hash`
-   - `sessions`: `user_id`, `token_hash`, `expires_at`
+2. Create a file named `.env` with your own values. Never commit it.
+
+   ```
+   DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/DATABASE_NAME
+   SESSION_SECRET=a-long-random-value
+   PORT=3001
+   ```
+
+   To make a random value, run:
+
+   ```
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. Create a database, then run this SQL in it:
+
+   ```sql
+   CREATE TABLE users (
+     id BIGSERIAL PRIMARY KEY,
+     full_name TEXT,
+     username TEXT NOT NULL UNIQUE,
+     email TEXT UNIQUE,
+     password_hash TEXT NOT NULL,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   );
+
+   CREATE TABLE sessions (
+     id BIGSERIAL PRIMARY KEY,
+     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     token_hash TEXT NOT NULL UNIQUE,
+     expires_at TIMESTAMPTZ NOT NULL,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   );
+   ```
+
+   The server creates its other tables by itself.
 4. Start it:
 
    ```
@@ -46,6 +78,34 @@ You need [Node.js](https://nodejs.org) 20 or newer and [PostgreSQL](https://www.
    ```
 
 5. Open http://localhost:3001, or the port you set in `.env`.
+
+## Put it online
+
+Sarimi runs on [Render](https://render.com) (the web server) and [Neon](https://neon.com) (the PostgreSQL database). Both have free plans.
+
+1. In Neon, create a project and a database, run the SQL above in its SQL Editor, then copy the connection string.
+2. In Render, create a **Web Service** from the GitHub repository:
+
+   | Setting | Value |
+   |---|---|
+   | Build Command | `npm ci` |
+   | Start Command | `npm start` |
+   | Health Check Path | `/landing.html` |
+
+3. Add these in the service's **Environment** page. Never put the real values in the code:
+
+   | Key | Value |
+   |---|---|
+   | `DATABASE_URL` | The Neon connection string |
+   | `SESSION_SECRET` | A long random value |
+   | `HOST` | `0.0.0.0` |
+   | `COOKIE_SECURE` | `1` |
+
+4. Deploy. With auto-deploy on, each push to `main` updates the site.
+
+On the free plan, Render sleeps after 15 minutes without visitors, so the next visit can take about a minute to load. `render.yaml` holds these same settings for Render's Blueprint option.
+
+If your computer and the live site use the same `DATABASE_URL`, they share the same accounts. Use a separate database for testing.
 
 ## Google, Microsoft, and GitHub sign-in
 
@@ -81,10 +141,12 @@ For a live site, set `APP_URL` to its https address, set `COOKIE_SECURE=1`, and 
 | `social-login.js` | Google, Microsoft, and GitHub sign-in |
 | `market-prices.js` | Saves supermarket prices per account (creates its `market_prices` table by itself) |
 | `landing.html`, `login.html`, `signup.html` | Public pages |
+| `pages.js` | Theme switch and the sign-up and login forms on the public pages |
 | `index.html`, `script.js` | The app |
 | `products.js` | Product list |
 | `style.css`, `marketing.css` | Design |
 | `images/`, `fonts/` | Artwork and font |
+| `render.yaml` | Optional Render settings |
 
 ## License and credits
 
