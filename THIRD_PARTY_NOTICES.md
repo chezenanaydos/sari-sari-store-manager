@@ -20,7 +20,7 @@ The packages they depend on use the MIT, ISC, or BSD-3-Clause license. Each pack
 
 ## Brand and product names
 
-The sample catalog names real products, such as Lucky Me!, Coca-Cola, Kopiko, Bear Brand, and Tide, so that store owners can recognize what they sell. GCash is named as a payment option.
+The sample catalog names real products, such as Lucky Me!, Coca-Cola, Kopiko, Bear Brand, and Tide, so that store owners can recognize what they sell. GCash is named as a payment option. The Google, Microsoft, and GitHub names and logos appear only on their sign-in buttons.
 
 These names and trademarks belong to their owners. This project is not affiliated with, sponsored by, or endorsed by any of them. The pictures in `images/p*.svg` are simplified illustrations, not official logos or product photos.
 

@@ -7,6 +7,9 @@
    cost     what the store paid
    stock    starting count only; after the first sale the app keeps its own
 
+   Products added here later show up unticked on the Products page. Tick the ones
+   the store sells to use them in Inventory and POS; their stock starts at 0.
+
    A price or cost edited on the Products page is saved in the browser and is
    used there instead of the one below.
 

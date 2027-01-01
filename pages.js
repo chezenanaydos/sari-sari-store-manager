@@ -206,6 +206,41 @@
         });
     }
 
+    // Google, Microsoft, and GitHub buttons. Only the ones set up on the server show.
+    const SOCIAL_MESSAGES = {
+        cancelled: 'Sign-in was cancelled. You can try again anytime.',
+        expired: 'That sign-in took too long or was interrupted. Please try again.',
+        exists: 'An account already uses that email. Log in with your password, or the sign-in you used before, then connect this one from the Account page.',
+        unavailable: 'That sign-in option is not available right now.',
+        failed: 'Could not sign in with that account. Please try again.'
+    };
+
+    async function loadSocialLogin() {
+        const box = document.getElementById('social-login');
+        if (!box) return;
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('social')) {
+            const text = SOCIAL_MESSAGES[params.get('social')] || SOCIAL_MESSAGES.failed;
+            showMessage(document.getElementById('login-message'), text);
+            window.history.replaceState(null, '', window.location.pathname);
+        }
+
+        try {
+            const response = await fetch('/api/auth/social', { credentials: 'same-origin' });
+            if (!response.ok) return;
+            const { available } = await response.json();
+            box.querySelectorAll('[data-provider]').forEach((link) => {
+                link.hidden = !available.includes(link.dataset.provider);
+            });
+            box.hidden = !available.length;
+        } catch {
+            /* Username and password still work without these buttons. */
+        }
+    }
+
+    loadSocialLogin();
+
     // Signed-in state: tweak the landing header and send signed-in visitors to the app.
     async function checkSession() {
         try {

@@ -63,6 +63,9 @@
     const THEME_KEY = 'zen-store-theme';
     const STORE_DATA_KEY = 'zen-store-data';
     const PRICES_KEY = 'zen-store-prices';
+    const MY_PRODUCTS_KEY = 'zen-store-my-products';
+    const MARKET_PRICES_KEY = 'zen-store-market-prices';
+    const CALCULATOR_KEY = 'zen-store-calculator';
 
     // ----------------------------------------------------------------------
     // Small helpers
@@ -341,6 +344,67 @@
         }
     }
 
+    // Products this store sells, ticked on the Products page. Inventory, POS, and
+    // the restock lists only use these. Kept as { id: true or false }: false was
+    // removed, and a missing id was never in the store.
+    let myProducts = {};
+
+    function isInStore(product) {
+        return myProducts[product.id] === true;
+    }
+
+    function storeProducts() {
+        return products.filter(isInStore);
+    }
+
+    function loadMyProducts() {
+        let saved = null;
+        try {
+            saved = JSON.parse(window.localStorage.getItem(MY_PRODUCTS_KEY));
+        } catch {
+            saved = null;
+        }
+        if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+            myProducts = saved;
+        } else {
+            // First time: keep everything listed now. Products added to
+            // products.js later start unticked.
+            myProducts = Object.fromEntries(products.map((product) => [product.id, true]));
+            saveMyProducts();
+        }
+        dropRemovedFromCart();
+    }
+
+    function saveMyProducts() {
+        try {
+            window.localStorage.setItem(MY_PRODUCTS_KEY, JSON.stringify(myProducts));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    function dropRemovedFromCart() {
+        state.pos.cart = state.pos.cart.filter((item) => myProducts[item.productId] === true);
+    }
+
+    // Removing keeps the stock count and history, so adding again restores them.
+    function setInStore(list, inStore) {
+        let saved = true;
+        if (inStore) {
+            // The count in products.js is only a sample, so new items start at 0.
+            const isNew = (product) => !(product.id in myProducts);
+            if (list.some(isNew)) {
+                loadRecords();
+                list.filter(isNew).forEach((product) => { product.stock = 0; });
+                saved = saveRecords();
+            }
+        }
+        list.forEach((product) => { myProducts[product.id] = inStore; });
+        dropRemovedFromCart();
+        return saveMyProducts() && saved;
+    }
+
     function nextReceiptId() {
         const last = transactions.reduce((max, sale) => Math.max(max, Number(sale.id.replace(/\D/g, '')) || 0), 1000);
         return `ZS-${last + 1}`;
@@ -444,11 +508,12 @@
         navMode: 'full',
         pos: { query: '', cart: [], payment: 'Cash', tendered: '', utangName: '', utangAmount: '', lastSale: null },
         inventory: { query: '', status: 'all' },
-        products: { query: '', category: 'All' },
+        products: { query: '', category: 'All', show: 'all' },
         finance: { view: 'data' },
+        ai: { store: '', photoUrl: '', rows: [{ id: 1, name: '', qty: '1', total: '' }], nextRow: 1, saved: false, messages: [], draft: '' },
         history: { layout: loadHistoryLayout() },
         theme: loadTheme(),
-        account: { gcashQr: loadGcashQr(), user: null, authLoading: true }
+        account: { gcashQr: loadGcashQr(), user: null, authLoading: true, social: { available: [], connected: [] } }
     };
 
     // ----------------------------------------------------------------------
@@ -511,7 +576,7 @@
     // ----------------------------------------------------------------------
 
     // ----------------------------------------------------------------------
-    // Home charts
+    // Overview charts
     // ----------------------------------------------------------------------
 
     function hourLabel(hour) {
@@ -668,9 +733,10 @@
 
     function renderHome() {
         const summary = getTodaySummary();
-        const lowCount = products.filter((product) => stockStatus(product) === 'low').length;
-        const outCount = products.filter((product) => stockStatus(product) === 'out').length;
-        const restock = products
+        const myItems = storeProducts();
+        const lowCount = myItems.filter((product) => stockStatus(product) === 'low').length;
+        const outCount = myItems.filter((product) => stockStatus(product) === 'out').length;
+        const restock = myItems
             .filter((product) => stockStatus(product) !== 'ok')
             .sort((a, b) => a.stock - b.stock);
         const latest = summary.todaySales.slice().reverse().slice(0, 7);
@@ -769,12 +835,21 @@
             </div>`;
     }
 
+    function noProductsMessage(otherwise) {
+        return storeProducts().length === 0
+            ? '<div class="empty-state">No products in your store yet.<br><a class="card-link" href="#/products">Choose what you sell in Products &rarr;</a></div>'
+            : `<div class="empty-state">${otherwise}</div>`;
+    }
+
+    const POS_NO_MATCH = 'No products in your store match your search.<br><a class="card-link" href="#/products">Add it from Products &rarr;</a>';
+    const INVENTORY_NO_MATCH = 'No inventory items match those filters.';
+
     function getPosCatalogView() {
         const { query, cart } = state.pos;
         const q = query.trim().toLowerCase();
         const inCart = new Map(cart.map((item) => [item.productId, item.qty]));
 
-        const visibleProducts = products.filter((product) => {
+        const visibleProducts = storeProducts().filter((product) => {
             if (!q) return true;
             return product.name.toLowerCase().includes(q)
                 || product.category.toLowerCase().includes(q)
@@ -936,7 +1011,7 @@
                     <div id="pos-results">
                         ${visibleProducts.length > 0
                             ? `<div class="pos-grid">${productCards}</div>`
-                            : '<div class="empty-state">No products match your search. Try another product name.</div>'}
+                            : noProductsMessage(POS_NO_MATCH)}
                     </div>
                 </section>
 
@@ -979,7 +1054,7 @@
         if (results) {
             results.innerHTML = visibleProducts.length > 0
                 ? `<div class="pos-grid">${productCards}</div>`
-                : '<div class="empty-state">No products match your search. Try another product name.</div>';
+                : noProductsMessage(POS_NO_MATCH);
             results.scrollTop = 0;
         }
     }
@@ -1099,7 +1174,7 @@
         const { query, status } = state.inventory;
         const q = query.trim().toLowerCase();
 
-        const filtered = products.filter((product) => {
+        const filtered = storeProducts().filter((product) => {
             const productStatus = stockStatus(product);
             const matchesQuery = !q
                 || product.name.toLowerCase().includes(q)
@@ -1133,10 +1208,10 @@
     function updateInventoryResults() {
         const { filtered, rows } = getInventoryView();
         const count = document.getElementById('inventory-count');
-        if (count) count.textContent = `${filtered.length} of ${products.length} products shown`;
+        if (count) count.textContent = `${filtered.length} of ${storeProducts().length} products shown`;
         const tbody = document.getElementById('inventory-rows');
         if (tbody) {
-            tbody.innerHTML = rows || '<tr><td colspan="6"><div class="empty-state">No inventory items match those filters.</div></td></tr>';
+            tbody.innerHTML = rows || `<tr><td colspan="6">${noProductsMessage(INVENTORY_NO_MATCH)}</td></tr>`;
         }
     }
 
@@ -1144,16 +1219,19 @@
         const { query, status } = state.inventory;
         const { filtered, rows } = getInventoryView();
 
+        const myItems = storeProducts();
+        const categoryCount = new Set(myItems.map((product) => product.category)).size;
+
         const counts = {
-            all: products.length,
-            ok: products.filter((product) => stockStatus(product) === 'ok').length,
-            low: products.filter((product) => stockStatus(product) === 'low').length,
-            out: products.filter((product) => stockStatus(product) === 'out').length
+            all: myItems.length,
+            ok: myItems.filter((product) => stockStatus(product) === 'ok').length,
+            low: myItems.filter((product) => stockStatus(product) === 'low').length,
+            out: myItems.filter((product) => stockStatus(product) === 'out').length
         };
         counts.restock = counts.low + counts.out;
 
-        const totalUnits = products.reduce((sum, product) => sum + product.stock, 0);
-        const stockValue = products.reduce((sum, product) => sum + product.cost * product.stock, 0);
+        const totalUnits = myItems.reduce((sum, product) => sum + product.stock, 0);
+        const stockValue = myItems.reduce((sum, product) => sum + product.cost * product.stock, 0);
 
         const statusFilters = [
             ['all', 'All'],
@@ -1184,15 +1262,15 @@
 
         return `
             <section class="stats-grid" aria-label="Inventory summary">
-                ${statCard('Products tracked', wholeNumber(products.length), `${CATEGORIES.length} categories`)}
-                ${statCard('Units on hand', wholeNumber(totalUnits), 'Across all products')}
+                ${statCard('Products tracked', wholeNumber(myItems.length), `${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'}`)}
+                ${statCard('Units on hand', wholeNumber(totalUnits), 'Across your products')}
                 ${statCard('Stock value at cost', peso(stockValue), 'What your current stock is worth')}
                 ${statCard('Needs restocking', String(counts.restock), `${counts.low} low, ${counts.out} out of stock`, counts.restock > 0 ? 'is-warn' : '')}
             </section>
 
             <div class="toolbar">
                 <div class="toolbar-group">
-                    <span class="muted">Stock levels update when sales, deliveries, and adjustments are recorded.</span>
+                    <span class="muted">Shows the products you ticked in <a class="card-link" href="#/products">Products</a>. Stock updates with every sale and delivery.</span>
                 </div>
                 <div class="toolbar-group">
                     <button type="button" class="btn btn-sm" data-action="open-stock-dialog" data-type="in">+ Stock in</button>
@@ -1204,7 +1282,7 @@
                 <div class="card-head">
                     <div>
                         <h2 class="card-title">Stock levels</h2>
-                        <p class="card-sub" id="inventory-count">${filtered.length} of ${products.length} products shown</p>
+                        <p class="card-sub" id="inventory-count">${filtered.length} of ${myItems.length} products shown</p>
                     </div>
                 </div>
                 <div class="filters">
@@ -1227,7 +1305,7 @@
                             </tr>
                         </thead>
                         <tbody id="inventory-rows">
-                            ${rows || '<tr><td colspan="6"><div class="empty-state">No inventory items match those filters.</div></td></tr>'}
+                            ${rows || `<tr><td colspan="6">${noProductsMessage(INVENTORY_NO_MATCH)}</td></tr>`}
                         </tbody>
                     </table>
                 </div>
@@ -1335,7 +1413,7 @@
     }
 
     function getProductsView() {
-        const { query, category } = state.products;
+        const { query, category, show } = state.products;
         const q = query.trim().toLowerCase();
 
         const filtered = products.filter((product) => {
@@ -1344,11 +1422,17 @@
                 || product.name.toLowerCase().includes(q)
                 || product.category.toLowerCase().includes(q)
                 || product.barcode.toLowerCase().includes(q);
-            return matchesCategory && matchesQuery;
+            const matchesShow = show === 'all' || isInStore(product) === (show === 'mine');
+            return matchesCategory && matchesQuery && matchesShow;
         }).sort((a, b) => a.name.localeCompare(b.name));
 
         const rows = filtered.map((product) => `
             <tr>
+                <td class="store-cell">
+                    <label class="store-check" title="I sell this in my store">
+                        <input type="checkbox" id="in-store-${product.id}" data-store-id="${product.id}" aria-label="I sell ${escapeHtml(product.name)} in my store" ${isInStore(product) ? 'checked' : ''}>
+                    </label>
+                </td>
                 <td>
                     <div class="product-cell">
                         <img class="product-thumb" src="${product.image}" alt="" width="40" height="40" loading="lazy">
@@ -1368,22 +1452,41 @@
         return { filtered, rows };
     }
 
+    // One button for every product shown: adds them, or removes them when all are in.
+    function bulkStoreButton(filtered) {
+        const remove = filtered.length > 0 && filtered.every(isInStore);
+        return `<button type="button" id="products-bulk" class="btn btn-sm" data-action="bulk-in-store" ${filtered.length === 0 ? 'disabled' : ''}>${remove ? 'Untick' : 'Tick'} ${filtered.length === 1 ? '' : 'all '}${filtered.length} shown</button>`;
+    }
+
+    const PRODUCTS_NO_MATCH = '<tr><td colspan="7"><div class="empty-state">No products match those filters.</div></td></tr>';
+
     function updateProductResults() {
         const { filtered, rows } = getProductsView();
         const count = document.getElementById('products-count');
         if (count) count.textContent = `${filtered.length} of ${products.length} products shown`;
+        const bulk = document.getElementById('products-bulk');
+        if (bulk) bulk.outerHTML = bulkStoreButton(filtered);
         const tbody = document.getElementById('products-rows');
         if (tbody) {
-            tbody.innerHTML = rows || '<tr><td colspan="6"><div class="empty-state">No products match those filters.</div></td></tr>';
+            tbody.innerHTML = rows || PRODUCTS_NO_MATCH;
         }
     }
 
     function renderProducts() {
-        const { query, category } = state.products;
+        const { query, category, show } = state.products;
         const { filtered, rows } = getProductsView();
 
         const topSellerCount = products.filter((product) => product.demand === 'top').length;
         const favoriteCount = products.filter((product) => product.demand === 'favorite').length;
+
+        const myCount = storeProducts().length;
+        const showChips = [
+            ['all', 'All', products.length],
+            ['mine', 'In my store', myCount],
+            ['other', 'Not in my store', products.length - myCount]
+        ].map(([key, label, count]) => `
+            <button type="button" class="chip ${show === key ? 'active' : ''}" data-action="set-products-show" data-show="${key}" aria-pressed="${show === key}">${label} (${count})</button>
+        `).join('');
 
         const categoryOptions = ['All', ...CATEGORIES].map((name) => `
             <option value="${escapeHtml(name)}" ${category === name ? 'selected' : ''}>${name === 'All' ? 'All categories' : escapeHtml(name)}</option>
@@ -1391,8 +1494,8 @@
 
         return `
             <section class="stats-grid" aria-label="Product summary">
-                ${statCard('Total products', wholeNumber(products.length), 'Items in your catalog')}
-                ${statCard('Categories', wholeNumber(CATEGORIES.length), 'Groups used across the store')}
+                ${statCard('In my store', wholeNumber(myCount), 'Shown in Inventory and POS')}
+                ${statCard('Total products', wholeNumber(products.length), `In ${CATEGORIES.length} categories`)}
                 ${statCard('Top sellers', wholeNumber(topSellerCount), 'Fast-moving items customers ask for', topSellerCount > 0 ? 'is-warn' : '')}
                 ${statCard('Customer favorites', wholeNumber(favoriteCount), 'Items customers keep coming back for')}
             </section>
@@ -1401,7 +1504,7 @@
                 <div class="card-head">
                     <div>
                         <h2 class="card-title">Product catalog</h2>
-                        <p class="card-sub"><span id="products-count">${filtered.length} of ${products.length} products shown</span> &middot; double-click a cost or selling price to edit it</p>
+                        <p class="card-sub"><span id="products-count">${filtered.length} of ${products.length} products shown</span> &middot; tick what you sell, double-click a cost or selling price to edit it</p>
                     </div>
                     <button type="button" class="btn btn-primary btn-sm" data-action="open-product-dialog">+ Add product</button>
                 </div>
@@ -1411,11 +1514,14 @@
                         <input id="products-search" type="search" placeholder="Search products or barcode..." aria-label="Search products" value="${escapeHtml(query)}" autocomplete="off">
                     </div>
                     <select id="products-category-select" class="select" aria-label="Filter by category">${categoryOptions}</select>
+                    <div class="chips" role="group" aria-label="Filter by what my store sells">${showChips}</div>
+                    ${bulkStoreButton(filtered)}
                 </div>
                 <div class="table-wrap">
                     <table class="data">
                         <thead>
                             <tr>
+                                <th>In store</th>
                                 <th>Product</th>
                                 <th>Category</th>
                                 <th>Unit</th>
@@ -1425,7 +1531,7 @@
                             </tr>
                         </thead>
                         <tbody id="products-rows">
-                            ${rows || '<tr><td colspan="6"><div class="empty-state">No products match those filters.</div></td></tr>'}
+                            ${rows || PRODUCTS_NO_MATCH}
                         </tbody>
                     </table>
                 </div>
@@ -1435,7 +1541,7 @@
     function renderFinance() {
         const summary = getTodaySummary();
         const netClass = summary.netIncome > 0 ? 'is-positive' : summary.netIncome < 0 ? 'is-negative' : '';
-        const view = ['data', 'costs', 'utang'].includes(state.finance.view) ? state.finance.view : 'data';
+        const view = ['data', 'costs', 'utang', 'pricing'].includes(state.finance.view) ? state.finance.view : 'data';
 
         const paymentBarClasses = { Cash: '', GCash: 'is-yellow', Utang: 'is-amber' };
         const paymentBars = PAYMENT_METHODS.map((method) => {
@@ -1486,7 +1592,9 @@
 
         let content = '';
 
-        if (view === 'costs') {
+        if (view === 'pricing') {
+            content = renderCalculator();
+        } else if (view === 'costs') {
             content = `
                 <section class="stats-grid" aria-label="Today's cost summary">
                     ${statCard('Operating expenses', peso(summary.expenseTotal), `${expenseCount} recorded today`)}
@@ -1590,7 +1698,8 @@
         const viewTabs = [
             { id: 'data', label: 'Data' },
             { id: 'costs', label: 'Costs' },
-            { id: 'utang', label: 'Utang' }
+            { id: 'utang', label: 'Utang' },
+            { id: 'pricing', label: 'Pricing' }
         ].map((tab) => `
             <button type="button" class="period-btn ${view === tab.id ? 'active' : ''}" data-action="set-finance-view" data-view="${tab.id}" aria-pressed="${view === tab.id}">${tab.label}</button>`).join('');
 
@@ -1600,27 +1709,470 @@
                     ${viewTabs}
                 </div>
 
-                <div class="toolbar">
+                ${view === 'pricing' ? '' : `<div class="toolbar">
                     <div class="period-switch" role="group" aria-label="Report period">
                         <button type="button" class="period-btn active" aria-pressed="true">Today</button>
                         <button type="button" class="period-btn" data-action="draft" data-message="Draft layout: weekly reports are not built yet.">This week</button>
                         <button type="button" class="period-btn" data-action="draft" data-message="Draft layout: monthly reports are not built yet.">This month</button>
                     </div>
-                </div>
+                </div>`}
 
                 ${content}
             </div>`;
     }
 
-    function renderAI() {
-        return `
-            <section class="card empty-page" aria-label="AI">
-                <div class="empty-page-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8Z"/><path d="M18 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/></svg>
+    // ----------------------------------------------------------------------
+    // Selling price calculator (Finance)
+    // ----------------------------------------------------------------------
+
+    const CALCULATOR_START = ['Rent', 'Electricity', 'Water', 'Transport', 'Load and internet'];
+    let calculator = null;
+
+    function loadCalculator() {
+        let saved = null;
+        try {
+            saved = JSON.parse(window.localStorage.getItem(CALCULATOR_KEY));
+        } catch {
+            saved = null;
+        }
+        calculator = saved && Array.isArray(saved.expenses)
+            ? saved
+            : { expenses: CALCULATOR_START.map((name) => ({ name, amount: '' })), goods: '', profit: '' };
+    }
+
+    function saveCalculator() {
+        try {
+            window.localStorage.setItem(CALCULATOR_KEY, JSON.stringify(calculator));
+        } catch {
+            /* The numbers still work for this visit. */
+        }
+    }
+
+    // Rounds up to coins people use: 50 centavos below 20 pesos, whole pesos above.
+    function roundUpPrice(value) {
+        const step = value < 20 ? 0.5 : 1;
+        return Math.ceil(value / step - 1e-9) * step;
+    }
+
+    // Expenses and profit are shared across the stock bought in a month, as a
+    // percentage added on top of every product's cost.
+    function getPricePlan() {
+        const read = (text) => (String(text).trim() === '' ? 0 : parsePrice(String(text), 'cost'));
+        const amounts = calculator.expenses.map((expense) => read(expense.amount));
+        const goods = read(calculator.goods);
+        const profit = read(calculator.profit);
+        if ([...amounts, goods, profit].includes(null)) return { problem: 'One of the amounts is not a number. Check what you typed.' };
+
+        const expenseTotal = roundMoney(amounts.reduce((sum, amount) => sum + amount, 0));
+        if (goods === 0) return { expenseTotal, problem: 'Enter how much stock you buy in a month to see the recommended prices.' };
+        if (expenseTotal + profit === 0) return { expenseTotal, problem: 'Enter your expenses or the profit you want to see the recommended prices.' };
+
+        const markup = (expenseTotal + profit) / goods;
+        const lines = productsByName(storeProducts()).map((product) => {
+            const recommended = roundUpPrice(product.cost * (1 + markup));
+            return { product, recommended, low: product.price < recommended };
+        }).sort((a, b) => Number(b.low) - Number(a.low));
+        return { expenseTotal, profit, goods, markup, lines };
+    }
+
+    function calculatorResults() {
+        const plan = getPricePlan();
+        const totalLine = plan.expenseTotal === undefined
+            ? ''
+            : `<div class="summary-row total"><span>Total expenses a month</span><span class="summary-value">${peso(plan.expenseTotal)}</span></div>`;
+        if (plan.problem) return { summary: `${totalLine}<p class="calc-note">${plan.problem}</p>`, table: '' };
+
+        const { expenseTotal, profit, goods, markup, lines } = plan;
+        const lowCount = lines.filter((line) => line.low).length;
+        const warning = markup > 1
+            ? '<p class="calc-note is-warn">This more than doubles your cost, so customers may buy somewhere else. Try a lower profit, or check the stock amount.</p>'
+            : '';
+        const summary = `
+            ${totalLine}
+            <div class="calc-answer">
+                <span class="calc-answer-label">Add to your cost</span>
+                <span class="calc-answer-value">${percent(markup * 100)}</span>
+                <span class="calc-answer-sub">Something that costs ${peso(10)} should sell for at least ${peso(roundUpPrice(10 * (1 + markup)))}.</span>
+            </div>
+            <p class="calc-note">(${peso(expenseTotal)} expenses + ${peso(profit)} profit) &divide; ${peso(goods)} stock. This assumes you sell all of that stock.</p>
+            ${warning}`;
+
+        const rows = lines.map(({ product, recommended, low }) => `
+            <tr>
+                <td>
+                    <div class="product-cell">
+                        <img class="product-thumb product-thumb-sm" src="${product.image}" alt="" width="32" height="32" loading="lazy">
+                        <span class="cell-main">${escapeHtml(product.name)}</span>
+                    </div>
+                </td>
+                <td class="num">${peso(product.cost)}</td>
+                <td class="num">${peso(product.price)}</td>
+                <td class="num num-strong">${peso(recommended)}</td>
+                <td class="num">${low
+                    ? `<button type="button" class="btn btn-sm" data-action="use-price" data-id="${product.id}" aria-label="Sell ${escapeHtml(product.name)} for ${peso(recommended)}">Use ${peso(recommended)}</button>`
+                    : '<span class="badge badge-ok">Price is enough</span>'}</td>
+            </tr>`).join('');
+
+        const table = `
+            <section class="card" aria-label="Recommended selling prices">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Recommended selling prices</h2>
+                        <p class="card-sub">${lowCount === 0
+                            ? 'Your current prices already cover your expenses and profit.'
+                            : `${lowCount} of ${lines.length} products sell below the recommended price.`} Prices only change when you press Use.</p>
+                    </div>
                 </div>
-                <h2>AI page is empty</h2>
-                <p>This is a blank page for now. AI features will be added here later.</p>
+                ${lines.length === 0 ? noProductsMessage('') : `
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th class="num">Cost</th>
+                                <th class="num">Your price</th>
+                                <th class="num">Recommended</th>
+                                <th class="num"></th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`}
             </section>`;
+        return { summary, table };
+    }
+
+    function updateCalculatorResults() {
+        const { summary, table } = calculatorResults();
+        const summaryEl = document.getElementById('calc-summary');
+        const tableEl = document.getElementById('calc-table');
+        if (summaryEl) summaryEl.innerHTML = summary;
+        if (tableEl) tableEl.innerHTML = table;
+    }
+
+    function renderCalculator() {
+        const { summary, table } = calculatorResults();
+        const money = (id, field, value, label) => `<input id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" ${field} value="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">`;
+        const expenseRows = calculator.expenses.map((expense, index) => `
+            <div class="calc-row">
+                <input id="calc-name-${index}" type="text" maxlength="40" autocomplete="off" placeholder="Expense name" data-calc-name="${index}" value="${escapeHtml(expense.name)}" aria-label="Expense name">
+                ${money(`calc-amount-${index}`, `data-calc-amount="${index}"`, expense.amount, `${expense.name || 'Expense'} amount a month`)}
+                <button type="button" class="btn btn-icon btn-ghost" data-action="calc-remove" data-index="${index}" aria-label="Remove ${escapeHtml(expense.name || 'expense')}">&times;</button>
+            </div>`).join('');
+
+        return `
+            <div class="grid-2">
+                <section class="card" aria-label="Monthly expenses">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">Your monthly expenses</h2>
+                            <p class="card-sub">What it costs to run the store, in pesos. Leave out the items you sell.</p>
+                        </div>
+                    </div>
+                    <div class="calc-rows">${expenseRows}</div>
+                    <button type="button" class="btn btn-sm" data-action="calc-add">+ Add expense</button>
+                </section>
+
+                <section class="card" aria-label="Recommended markup">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">How much to sell for</h2>
+                            <p class="card-sub">Finds a price that covers your expenses and the profit you want.</p>
+                        </div>
+                    </div>
+                    <div class="form-grid calc-goals">
+                        <label class="field">
+                            <span>Stock you buy in a month (&#8369;)</span>
+                            ${money('calc-goods', 'data-calc-field="goods"', calculator.goods, 'Stock you buy in a month')}
+                        </label>
+                        <label class="field">
+                            <span>Profit you want in a month (&#8369;)</span>
+                            ${money('calc-profit', 'data-calc-field="profit"', calculator.profit, 'Profit you want in a month')}
+                        </label>
+                    </div>
+                    <div id="calc-summary" aria-live="polite">${summary}</div>
+                </section>
+            </div>
+            <div id="calc-table">${table}</div>`;
+    }
+
+    // ----------------------------------------------------------------------
+    // AI page: receipt prices and chat. No AI model is connected yet, so the
+    // receipt is typed in by hand and the chat only shows a notice. To connect
+    // one later, fill state.ai.rows from the photo and replace askMari().
+    // ----------------------------------------------------------------------
+
+    const STORE_SUGGESTIONS = ['Puregold', 'SM Supermarket', 'Savemore', 'Robinsons Supermarket', 'Palengke', 'Wholesaler'];
+    const CHAT_IDEAS = ['What should I restock today?', 'Which supermarket is cheapest?', 'Which items earn me the most?'];
+
+    // Every price saved from a receipt, oldest first: { productId, store, price, at }
+    // Signed in, these come from the account's database records. Without an
+    // account they stay in this browser. The two are never mixed by themselves.
+    let marketPrices = [];
+    let marketStatus = 'ready'; // 'loading' and 'error' are only used when signed in
+
+    function readBrowserPrices() {
+        try {
+            const saved = JSON.parse(window.localStorage.getItem(MARKET_PRICES_KEY));
+            return Array.isArray(saved) ? saved : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function loadMarketPrices() {
+        if (!state.account.user) marketPrices = readBrowserPrices();
+    }
+
+    async function marketRequest(method, body) {
+        let response;
+        try {
+            response = await fetch('/api/market-prices', {
+                method,
+                credentials: 'same-origin',
+                headers: body ? { 'Content-Type': 'application/json' } : {},
+                body: body ? JSON.stringify(body) : undefined
+            });
+        } catch {
+            throw new Error('Could not reach the server. Check your connection and try again.');
+        }
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Could not reach your saved prices. Try again.');
+        return data;
+    }
+
+    // The server takes up to 40 prices at a time.
+    async function sendMarketPrices(entries) {
+        for (let start = 0; start < entries.length; start += 40) {
+            await marketRequest('POST', { prices: entries.slice(start, start + 40) });
+        }
+    }
+
+    async function loadAccountPrices() {
+        const userId = state.account.user.id;
+        marketPrices = [];
+        marketStatus = 'loading';
+        refreshMarketCard();
+        try {
+            const { prices } = await marketRequest('GET');
+            if (state.account.user?.id !== userId) return;
+            marketPrices = prices;
+            marketStatus = 'ready';
+        } catch {
+            if (state.account.user?.id !== userId) return;
+            marketStatus = 'error';
+        }
+        refreshMarketCard();
+    }
+
+    // Updates only the prices, so a receipt being typed is not interrupted.
+    function refreshMarketCard() {
+        const card = document.getElementById('market-card');
+        if (!card) return;
+        card.outerHTML = marketPricesCard();
+        document.getElementById('receipt-stores').innerHTML = marketStoreOptions();
+    }
+
+    function saveMarketPrices() {
+        try {
+            window.localStorage.setItem(MARKET_PRICES_KEY, JSON.stringify(marketPrices));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    function marketStores() {
+        return [...new Set([...marketPrices.map((entry) => entry.store), ...STORE_SUGGESTIONS])];
+    }
+
+    function marketStoreOptions() {
+        return marketStores().map((name) => `<option value="${escapeHtml(name)}"></option>`).join('');
+    }
+
+    function newReceiptRow() {
+        state.ai.nextRow += 1;
+        return { id: state.ai.nextRow, name: '', qty: '1', total: '' };
+    }
+
+    function findReceiptRow(id) {
+        return state.ai.rows.find((row) => String(row.id) === id);
+    }
+
+    // Works out one receipt line. Returns { product, cost } when ready, or { problem }.
+    function readReceiptRow(row) {
+        const name = row.name.trim().toLowerCase();
+        if (!name) return { problem: 'Choose the product.', field: 'name', empty: true };
+        const product = products.find((item) => item.name.toLowerCase() === name);
+        if (!product) return { problem: 'Not in Products. Pick a name from the list.', field: 'name' };
+        const qty = parsePrice(row.qty, 'cost');
+        if (!qty) return { product, problem: 'Enter how many you got.', field: 'qty' };
+        if (!row.total.trim()) return { product, problem: `Cost now: ${peso(product.cost)}`, field: 'total', empty: true };
+        const total = parsePrice(row.total, 'cost');
+        const cost = total ? roundMoney(total / qty) : 0;
+        if (!cost) return { product, problem: 'Enter the amount you paid.', field: 'total' };
+        return { product, cost };
+    }
+
+    function receiptRowResult(row) {
+        const { product, cost, problem, empty } = readReceiptRow(row);
+        if (problem) return `<span class="${empty ? 'muted' : 'text-low'}">${escapeHtml(problem)}</span>`;
+        const change = cost === product.cost
+            ? '<span class="muted">Same as now</span>'
+            : `<span class="muted">was ${peso(product.cost)}</span>`;
+        const warning = cost >= product.price
+            ? `<span class="text-low">You sell it for ${peso(product.price)}</span>`
+            : '';
+        return `<span class="num-strong">${peso(cost)} each</span>${change}${warning}`;
+    }
+
+    function latestMarketPrices() {
+        const latest = new Map();
+        marketPrices.forEach((entry) => latest.set(`${entry.productId}|${entry.store}`, entry));
+        const byProduct = new Map();
+        latest.forEach((entry) => {
+            const product = findProduct(entry.productId);
+            if (!product) return;
+            byProduct.set(product, [...(byProduct.get(product) || []), entry]);
+        });
+        return [...byProduct]
+            .map(([product, entries]) => ({ product, entries: entries.sort((a, b) => a.price - b.price) }))
+            .sort((a, b) => a.product.name.localeCompare(b.product.name));
+    }
+
+    function marketPricesCard() {
+        const rows = latestMarketPrices().map(({ product, entries }) => `
+            <tr>
+                <td>
+                    <div class="product-cell">
+                        <img class="product-thumb product-thumb-sm" src="${product.image}" alt="" width="32" height="32" loading="lazy">
+                        <span class="cell-main">${escapeHtml(product.name)}</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="market-prices">
+                        ${entries.map((entry) => `
+                            <span class="market-price ${entries.length > 1 && entry.price === entries[0].price ? 'is-best' : ''}">
+                                <span>${escapeHtml(entry.store)}</span>
+                                <strong>${peso(entry.price)}</strong>
+                                <span class="market-date">${entries.length > 1 && entry.price === entries[0].price ? 'Cheapest &middot; ' : ''}${new Date(entry.at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                <button type="button" class="market-remove" data-action="market-remove" data-id="${product.id}" data-store="${escapeHtml(entry.store)}" aria-label="Remove the ${escapeHtml(entry.store)} price of ${escapeHtml(product.name)}">&times;</button>
+                            </span>`).join('')}
+                    </div>
+                </td>
+            </tr>`).join('');
+
+        const signedIn = Boolean(state.account.user);
+        const waiting = signedIn ? readBrowserPrices().length : 0;
+        let note = '';
+        if (signedIn) note = 'Saved to your account. Only you can see them.';
+        else if (!state.account.authLoading) note = 'Saved in this browser only. <a class="card-link" href="login.html">Log in</a> to save them to your account.';
+        const empty = {
+            loading: 'Loading your prices...',
+            error: 'Could not load your saved prices.<br><button type="button" class="link-btn" data-action="market-retry">Try again</button>',
+            ready: 'No supermarket prices yet.<br>Save a receipt above and its prices will show here.'
+        }[marketStatus];
+
+        return `
+            <section class="card" id="market-card" aria-label="Supermarket prices">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Supermarket prices</h2>
+                        <p class="card-sub">The latest price per piece from each place you bought from, cheapest first. ${note}</p>
+                    </div>
+                    ${waiting ? '<button type="button" class="btn btn-sm" data-action="market-move">Add prices from this browser</button>' : ''}
+                </div>
+                ${rows
+                    ? `<div class="table-wrap"><table class="data market-table"><thead><tr><th>Product</th><th>Prices</th></tr></thead><tbody>${rows}</tbody></table></div>`
+                    : `<div class="empty-state">${empty}</div>`}
+            </section>`;
+    }
+
+    function renderAI() {
+        const { store, photoUrl, rows, messages, draft } = state.ai;
+
+        const photo = photoUrl
+            ? `
+                <div class="receipt-photo">
+                    <img src="${photoUrl}" alt="Your receipt">
+                    <div class="receipt-photo-side">
+                        <p class="calc-note">Automatic reading is not connected yet. For now, type the items you see on the receipt.</p>
+                        <div class="receipt-photo-actions">
+                            <a class="btn btn-sm" href="${photoUrl}" target="_blank" rel="noopener">Open full size</a>
+                            <label class="btn btn-sm" for="receipt-file">Change photo</label>
+                            <button type="button" class="link-btn" data-action="receipt-remove-photo">Remove</button>
+                        </div>
+                    </div>
+                </div>`
+            : `
+                <label class="receipt-drop" for="receipt-file">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v17l2.3-1.5 2.4 1.5 2.3-1.5 2.3 1.5 2.4-1.5 2.3 1.5v-17l-2.3 1.5-2.4-1.5L12 5 9.7 3.5 7.3 5Z"/><path d="M8.5 9.5h7M8.5 13.5h7"/></svg>
+                    <strong>Add a receipt photo</strong>
+                    <span>Take a picture or choose one. You can also skip this and type the items below.</span>
+                </label>`;
+
+        const itemRows = rows.map((row) => `
+            <div class="receipt-row">
+                <label class="field receipt-name"><span>Product</span>
+                    <input id="receipt-name-${row.id}" type="text" list="receipt-products" autocomplete="off" placeholder="Type or pick a product" data-receipt-row="${row.id}" data-receipt-field="name" value="${escapeHtml(row.name)}"></label>
+                <label class="field"><span>Pieces</span>
+                    <input id="receipt-qty-${row.id}" type="text" inputmode="decimal" autocomplete="off" data-receipt-row="${row.id}" data-receipt-field="qty" value="${escapeHtml(row.qty)}"></label>
+                <label class="field"><span>Total paid (&#8369;)</span>
+                    <input id="receipt-total-${row.id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" data-receipt-row="${row.id}" data-receipt-field="total" value="${escapeHtml(row.total)}"></label>
+                <div class="receipt-result" id="receipt-result-${row.id}">${receiptRowResult(row)}</div>
+                <button type="button" class="btn btn-icon btn-ghost receipt-remove" data-action="receipt-remove-row" data-id="${row.id}" aria-label="Remove this item">&times;</button>
+            </div>`).join('');
+
+        const chat = messages.map((message) => `
+            <div class="chat-message ${message.from === 'you' ? 'is-you' : ''}">${escapeHtml(message.text)}</div>`).join('');
+
+        return `
+            <div class="grid-2 asymmetric">
+                <section class="card" aria-label="Update costs from a receipt">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">Update costs from a receipt</h2>
+                            <p class="card-sub">Changes the cost in Products and remembers the price of each supermarket.</p>
+                        </div>
+                    </div>
+                    <div class="receipt-form">
+                        ${photo}
+                        <input id="receipt-file" class="visually-hidden" type="file" accept="image/*" aria-label="Receipt photo">
+                        <label class="field receipt-store"><span>Where did you buy?</span>
+                            <input id="receipt-store" type="text" list="receipt-stores" maxlength="40" autocomplete="off" placeholder="e.g. Puregold" value="${escapeHtml(store)}"></label>
+                        <div class="receipt-rows">${itemRows}</div>
+                        <p class="calc-note">Bought a box or a pack? Count the pieces you will sell, so the cost is per piece.</p>
+                        <div class="receipt-actions">
+                            <button type="button" class="btn btn-sm" data-action="receipt-add-row">+ Add item</button>
+                            <button type="button" class="btn btn-primary" data-action="receipt-save" ${state.ai.saving ? 'disabled' : ''}>Update costs</button>
+                        </div>
+                        ${state.ai.saved ? '<p class="calc-note" role="status">Costs updated. <a class="card-link" href="#/finance" data-action="set-finance-view" data-view="pricing">Check your selling prices &rarr;</a></p>' : ''}
+                    </div>
+                    <datalist id="receipt-stores">${marketStoreOptions()}</datalist>
+                    <datalist id="receipt-products">${productsByName(products).map((product) => `<option value="${escapeHtml(product.name)}"></option>`).join('')}</datalist>
+                </section>
+
+                <section class="card chat" aria-label="Ask Mari">
+                    <div class="chat-head">
+                        <img src="images/mari-badge.svg" alt="" width="40" height="40">
+                        <div>
+                            <h2 class="card-title">Ask Mari</h2>
+                            <p class="card-sub">Your store helper</p>
+                        </div>
+                        <span class="badge badge-soft">Not connected yet</span>
+                    </div>
+                    <div class="chat-list" id="chat-list" aria-live="polite">
+                        <div class="chat-message">Hi! I&rsquo;m Mari. Soon you can ask me about your stock, prices, and sales.</div>
+                        ${chat}
+                    </div>
+                    ${messages.length === 0 ? `<div class="chips">${CHAT_IDEAS.map((idea) => `<button type="button" class="chip" data-action="chat-idea">${idea}</button>`).join('')}</div>` : ''}
+                    <form class="chat-form" id="chat-form">
+                        <input id="chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Ask about your store..." aria-label="Message Mari" value="${escapeHtml(draft)}">
+                        <button type="submit" class="btn btn-primary">Send</button>
+                    </form>
+                </section>
+            </div>
+            ${marketPricesCard()}`;
     }
 
     // How much to buy next: enough to reach twice the reorder level,
@@ -1642,7 +2194,7 @@
         const grossProfit = summary.sales - summary.cogs;
         const groceryFund = paidIn - summary.expenseTotal;
 
-        const lowItems = products
+        const lowItems = storeProducts()
             .filter((product) => stockStatus(product) !== 'ok')
             .sort((a, b) => a.stock - b.stock);
 
@@ -1951,6 +2503,39 @@
             </div>`;
     }
 
+    const SOCIAL_NAMES = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub' };
+
+    function renderConnectedAccounts() {
+        const { available, connected } = state.account.social;
+        if (!available.length) return '';
+        return `
+                <div class="connected-accounts">
+                    <p class="connected-accounts-note">Connect an account to log in without typing your password.</p>
+                    ${available.map((name) => `
+                        <div class="connected-account">
+                            <span>${SOCIAL_NAMES[name]}</span>
+                            ${connected.includes(name)
+                                ? '<span class="badge badge-ok">Connected</span>'
+                                : `<a class="btn btn-sm" href="/api/auth/social/${name}/start?connect=1" aria-label="Connect ${SOCIAL_NAMES[name]}">Connect</a>`}
+                        </div>`).join('')}
+                </div>`;
+    }
+
+    // Shows the result after coming back from Google, Microsoft, or GitHub.
+    function showSocialResult() {
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has('social')) return;
+        const name = SOCIAL_NAMES[params.get('provider')] || 'That account';
+        const messages = {
+            connected: `${name} is connected.`,
+            taken: `${name} could not be connected. It is already in use.`,
+            cancelled: 'Nothing was connected.',
+            signin: 'Log in first, then connect your account.'
+        };
+        toast(messages[params.get('social')] || `Could not connect ${name}. Please try again.`);
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    }
+
     function renderAccount() {
         const qr = state.account.gcashQr;
         const theme = state.theme;
@@ -1978,6 +2563,7 @@
                     </div>
                     <button type="button" class="btn" data-action="auth-logout">Sign out</button>
                 </div>
+                ${renderConnectedAccounts()}
             </section>` : '';
 
         return `
@@ -2038,7 +2624,7 @@
     // ----------------------------------------------------------------------
 
     const ROUTES = {
-        home: { title: 'Home' },
+        home: { title: 'Overview' },
         pos: { title: 'POS' },
         inventory: { title: 'Inventory' },
         products: { title: 'Products' },
@@ -2141,12 +2727,20 @@
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Could not check sign-in status.');
             state.account.user = data.user || null;
+            if (state.account.user) {
+                loadAccountPrices();
+                const social = await fetch('/api/auth/social', { credentials: 'same-origin' });
+                if (social.ok) state.account.social = await social.json();
+            }
         } catch (error) {
             state.account.user = null;
+            marketStatus = 'ready';
+            loadMarketPrices();
         } finally {
             state.account.authLoading = false;
             syncSidebarAccountLink();
             if (state.route === 'account') render();
+            refreshMarketCard();
         }
     }
 
@@ -2182,8 +2776,8 @@
     };
     let stockType = 'in';
 
-    function productsByName() {
-        return products.slice().sort((a, b) => a.name.localeCompare(b.name));
+    function productsByName(list) {
+        return list.slice().sort((a, b) => a.name.localeCompare(b.name));
     }
 
     function optionList(entries) {
@@ -2199,7 +2793,7 @@
             ? 'Add items that arrived at the store.'
             : 'Remove items that left without a sale. POS sales are already counted.';
         document.getElementById('stock-submit').textContent = isIn ? 'Add stock' : 'Remove stock';
-        stockForm.elements.productId.innerHTML = `<option value="">Choose a product</option>${optionList(productsByName().map((product) => [
+        stockForm.elements.productId.innerHTML = `<option value="">Choose a product</option>${optionList(productsByName(storeProducts()).map((product) => [
             product.id,
             `${product.name} (${product.stock} left)`
         ]))}`;
@@ -2371,7 +2965,7 @@
         groceryForm.reset();
         groceryError.textContent = '';
         setGroceryPhoto(null);
-        document.getElementById('grocery-products').innerHTML = productsByName()
+        document.getElementById('grocery-products').innerHTML = productsByName(products)
             .map((product) => `<option value="${escapeHtml(product.name)}"></option>`).join('');
         document.getElementById('grocery-dialog-sub').textContent = mode === 'type'
             ? 'Record something you bought for the store.'
@@ -2498,6 +3092,7 @@
         loadRecords();
         groceryHistory.unshift(entry);
         if (addStock) {
+            if (!isInStore(product)) setInStore([product], true);
             product.stock += qty;
             stockMovements.push({ at, productId: product.id, type: 'in', qty, note: `Bought from ${source}` });
         }
@@ -2597,7 +3192,7 @@
 
     function addToCart(productId) {
         const product = findProduct(productId);
-        if (!product) return;
+        if (!product || !isInStore(product)) return;
 
         if (product.stock <= 0) {
             toast(`${product.name} is out of stock.`);
@@ -2710,6 +3305,146 @@
     }
 
     // ----------------------------------------------------------------------
+    // AI page actions
+    // ----------------------------------------------------------------------
+
+    function askMari(text) {
+        const question = text.trim();
+        if (!question) return;
+        state.ai.messages.push(
+            { from: 'you', text: question },
+            { from: 'mari', text: 'I can\'t answer yet because no AI is connected. My reply will show here once it is.' }
+        );
+        state.ai.draft = '';
+        render();
+        const list = document.getElementById('chat-list');
+        if (list) list.scrollTop = list.scrollHeight;
+    }
+
+    function setReceiptPhoto(file) {
+        if (file && !file.type.startsWith('image/')) {
+            toast('Choose a picture, like a JPG or PNG.');
+            return;
+        }
+        if (state.ai.photoUrl) URL.revokeObjectURL(state.ai.photoUrl);
+        state.ai.photoUrl = file ? URL.createObjectURL(file) : '';
+        render();
+    }
+
+    async function saveReceipt() {
+        if (state.ai.saving) return undefined;
+        if (state.account.authLoading) return toast('Still checking your account. Try again in a moment.');
+        const stop = (message, fieldId) => {
+            toast(message);
+            document.getElementById(fieldId)?.focus();
+        };
+        const typed = state.ai.store.trim().replace(/\s+/g, ' ');
+        if (!typed) return stop('Enter where you bought these.', 'receipt-store');
+        const store = marketStores().find((name) => name.toLowerCase() === typed.toLowerCase()) || typed;
+
+        // Rows left completely blank are skipped.
+        const filled = state.ai.rows.filter((row) => row.name.trim() || row.total.trim());
+        if (filled.length === 0) return stop('Add at least one item.', `receipt-name-${state.ai.rows[0].id}`);
+        const lines = [];
+        for (const row of filled) {
+            const line = readReceiptRow(row);
+            if (line.problem) {
+                return stop(line.field === 'total' ? `Enter the amount you paid for ${line.product.name}.` : line.problem, `receipt-${line.field}-${row.id}`);
+            }
+            if (lines.some((other) => other.product === line.product)) {
+                return stop(`${line.product.name} is listed twice. Combine them into one line.`, `receipt-name-${row.id}`);
+            }
+            lines.push(line);
+        }
+
+        const at = new Date().toISOString();
+        const entries = lines.map(({ product, cost }) => ({ productId: product.id, store, price: cost, at }));
+        let saved = true;
+        if (state.account.user) {
+            // Save to the account first. If that fails, nothing changes and the receipt stays filled in.
+            state.ai.saving = true;
+            render();
+            try {
+                await sendMarketPrices(entries);
+            } catch (error) {
+                toast(`${error.message} No costs were changed.`);
+                return undefined;
+            } finally {
+                state.ai.saving = false;
+                render();
+            }
+            if (marketStatus === 'ready') marketPrices.push(...entries);
+            else loadAccountPrices();
+        } else {
+            loadMarketPrices();
+            marketPrices.push(...entries);
+            saved = saveMarketPrices();
+        }
+        lines.forEach(({ product, cost }) => {
+            saved = savePrice(product, 'cost', cost) && saved;
+        });
+
+        if (state.ai.photoUrl) URL.revokeObjectURL(state.ai.photoUrl);
+        Object.assign(state.ai, { photoUrl: '', store: '', rows: [newReceiptRow()], saved: true });
+        render();
+        toast(saved
+            ? `Updated the cost of ${lines.length} ${lines.length === 1 ? 'product' : 'products'} from ${store}.`
+            : 'Costs changed, but this browser could not save them.');
+        return undefined;
+    }
+
+    async function removeMarketPrice(productId, store) {
+        if (state.account.user) {
+            try {
+                await marketRequest('DELETE', { productId, store });
+            } catch (error) {
+                toast(error.message);
+                return;
+            }
+        }
+        loadMarketPrices();
+        marketPrices = marketPrices.filter((entry) => entry.productId !== productId || entry.store !== store);
+        if (!state.account.user) saveMarketPrices();
+        refreshMarketCard();
+        toast(`${store} price removed. Your cost in Products did not change.`);
+    }
+
+    // Moves prices noted without an account into the signed-in account.
+    async function moveBrowserPrices(button) {
+        button.disabled = true;
+        const entries = readBrowserPrices().filter((entry) => findProduct(entry.productId));
+        try {
+            await sendMarketPrices(entries);
+        } catch (error) {
+            button.disabled = false;
+            toast(error.message);
+            return;
+        }
+        window.localStorage.removeItem(MARKET_PRICES_KEY);
+        await loadAccountPrices();
+        toast('Prices added to your account.');
+    }
+
+    // ----------------------------------------------------------------------
+    // Products: choose what the store sells
+    // ----------------------------------------------------------------------
+
+    function changeInStore(list, inStore) {
+        const changed = list.filter((product) => isInStore(product) !== inStore);
+        if (changed.length === 0) return;
+        const saved = setInStore(changed, inStore);
+        render();
+
+        const [first] = changed;
+        const name = changed.length === 1 ? first.name : `${changed.length} products`;
+        if (!saved) toast('Changed, but this browser could not save it.');
+        else if (!inStore) toast(`${name} removed from your store. Stock counts are kept.`);
+        else if (changed.every((product) => product.stock <= 0)) toast(`${name} added. Use Stock in to enter how many you have.`);
+        else if (changed.length === 1) toast(`${name} added with ${first.stock} on hand.`);
+        else toast(`${name} added to your store.`);
+    }
+
+    // ----------------------------------------------------------------------
     // Event handlers
     // ----------------------------------------------------------------------
 
@@ -2778,6 +3513,8 @@
                         const data = await response.json().catch(() => ({}));
                         if (!response.ok) throw new Error(data.error || 'Could not sign out.');
                         state.account.user = null;
+                        marketStatus = 'ready';
+                        loadMarketPrices();
                         syncSidebarAccountLink();
                         render();
                         toast('Signed out.');
@@ -2794,11 +3531,71 @@
                 state.inventory.status = target.dataset.status;
                 render();
                 break;
+            case 'set-products-show':
+                state.products.show = target.dataset.show;
+                render();
+                break;
+            case 'bulk-in-store': {
+                const { filtered } = getProductsView();
+                changeInStore(filtered, !filtered.every(isInStore));
+                break;
+            }
             case 'open-product-dialog':
                 if (dialogEl) dialogEl.showModal();
                 break;
             case 'close-product-dialog':
                 if (dialogEl) dialogEl.close();
+                break;
+            case 'calc-add':
+                calculator.expenses.push({ name: '', amount: '' });
+                saveCalculator();
+                render();
+                document.getElementById(`calc-name-${calculator.expenses.length - 1}`).focus();
+                break;
+            case 'calc-remove':
+                calculator.expenses.splice(Number(target.dataset.index), 1);
+                saveCalculator();
+                render();
+                break;
+            case 'use-price': {
+                const line = getPricePlan().lines?.find((entry) => entry.product.id === target.dataset.id);
+                if (!line) break;
+                const saved = savePrice(line.product, 'price', line.recommended);
+                updateCalculatorResults();
+                toast(saved
+                    ? `${line.product.name} now sells for ${peso(line.recommended)}.`
+                    : 'Price changed, but this browser could not save it.');
+                break;
+            }
+            case 'receipt-add-row': {
+                const row = newReceiptRow();
+                state.ai.rows.push(row);
+                render();
+                document.getElementById(`receipt-name-${row.id}`).focus();
+                break;
+            }
+            case 'receipt-remove-row':
+                state.ai.rows = state.ai.rows.filter((row) => String(row.id) !== target.dataset.id);
+                if (state.ai.rows.length === 0) state.ai.rows.push(newReceiptRow());
+                render();
+                break;
+            case 'receipt-remove-photo':
+                setReceiptPhoto(null);
+                break;
+            case 'receipt-save':
+                saveReceipt();
+                break;
+            case 'market-remove':
+                removeMarketPrice(target.dataset.id, target.dataset.store);
+                break;
+            case 'market-move':
+                moveBrowserPrices(target);
+                break;
+            case 'market-retry':
+                loadAccountPrices();
+                break;
+            case 'chat-idea':
+                askMari(target.textContent);
                 break;
             case 'open-stock-dialog':
                 openStockDialog(target.dataset.type);
@@ -2845,7 +3642,22 @@
     document.addEventListener('input', (event) => {
         const target = event.target;
 
-        if (target.id === 'pos-search') {
+        if (target.dataset.receiptRow) {
+            const row = findReceiptRow(target.dataset.receiptRow);
+            row[target.dataset.receiptField] = target.value;
+            document.getElementById(`receipt-result-${row.id}`).innerHTML = receiptRowResult(row);
+        } else if (target.id === 'receipt-store') {
+            state.ai.store = target.value;
+        } else if (target.id === 'chat-input') {
+            state.ai.draft = target.value;
+        } else if (target.dataset.calcName || target.dataset.calcAmount || target.dataset.calcField) {
+            const { calcName, calcAmount, calcField } = target.dataset;
+            if (calcName) calculator.expenses[calcName].name = target.value;
+            else if (calcAmount) calculator.expenses[calcAmount].amount = target.value;
+            else calculator[calcField] = target.value;
+            saveCalculator();
+            if (!calcName) updateCalculatorResults();
+        } else if (target.id === 'pos-search') {
             state.pos.query = target.value;
             updatePOSCatalog();
         } else if (target.id === 'pos-tendered') {
@@ -2868,13 +3680,23 @@
     document.addEventListener('change', (event) => {
         const target = event.target;
 
-        if (target.id === 'products-category-select') {
+        if (target.dataset.storeId) {
+            changeInStore([findProduct(target.dataset.storeId)], target.checked);
+        } else if (target.id === 'products-category-select') {
             state.products.category = target.value;
             updateProductResults();
+        } else if (target.id === 'receipt-file') {
+            if (target.files && target.files[0]) setReceiptPhoto(target.files[0]);
         } else if (target.id === 'gcash-qr-input') {
             handleGcashQrFile(target.files && target.files[0]);
             target.value = '';
         }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (event.target.id !== 'chat-form') return;
+        event.preventDefault();
+        askMari(state.ai.draft);
     });
 
     if (productForm) {
@@ -2903,9 +3725,18 @@
             if (state.route === 'account') render();
             return;
         }
-        if (event.key === STORE_DATA_KEY || event.key === PRICES_KEY || event.key === null) {
+        if (event.key === MARKET_PRICES_KEY || event.key === CALCULATOR_KEY) {
+            loadMarketPrices();
+            loadCalculator();
+            render();
+            return;
+        }
+        if (event.key === STORE_DATA_KEY || event.key === PRICES_KEY || event.key === MY_PRODUCTS_KEY || event.key === null) {
             loadPrices();
             loadRecords();
+            loadMyProducts();
+            loadMarketPrices();
+            loadCalculator();
             render();
             return;
         }
@@ -2926,6 +3757,9 @@
 
     loadPrices();
     loadRecords();
+    loadMyProducts();
+    loadMarketPrices();
+    loadCalculator();
     state.route = routeFromHash();
     window.addEventListener('hashchange', handleRouteChange);
     applyTheme();
@@ -2942,4 +3776,5 @@
         });
     }
     loadCurrentUser();
+    showSocialResult();
 })();

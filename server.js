@@ -4,6 +4,8 @@ const express = require('express');
 const path = require('path');
 const { promisify } = require('util');
 const { Pool } = require('pg');
+const addSocialLogin = require('./social-login');
+const addMarketPrices = require('./market-prices');
 const app = express();
 const scrypt = promisify(crypto.scrypt);
 const PORT = Number(process.env.PORT) || 3000;
@@ -206,6 +208,17 @@ app.get('/api/auth/me', async (req, res) => {
         res.status(500).json({ error: 'Could not check sign-in status.' });
     }
 });
+async function currentUser(req) {
+    const token = getCookie(req, COOKIE_NAME);
+    if (!token) return null;
+    const result = await pool.query(
+        'SELECT user_id AS id FROM sessions WHERE token_hash = $1 AND expires_at > now()',
+        [hashToken(token)]
+    );
+    return result.rows[0] || null;
+}
+addSocialLogin(app, { pool, port: PORT, getCookie, createSession, currentUser });
+addMarketPrices(app, { pool, currentUser });
 app.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'GET' && req.method !== 'HEAD') {

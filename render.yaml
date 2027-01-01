@@ -1,0 +1,20 @@
+# Settings for hosting Sarimi on Render. Secrets are typed in Render, never here.
+services:
+  - type: web
+    name: sarimi
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    # A page that does not use the database, so checks let Neon go to sleep.
+    healthCheckPath: /landing.html
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
